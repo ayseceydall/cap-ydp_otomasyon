@@ -118,6 +118,7 @@ class CourseAttemptAdmin(admin.ModelAdmin):
 class AcademicRuleVersionAdmin(admin.ModelAdmin):
     list_display = (
         "version_code",
+        "program_type",
         "title",
         "effective_from",
         "effective_to",
@@ -126,6 +127,7 @@ class AcademicRuleVersionAdmin(admin.ModelAdmin):
     )
 
     list_filter = (
+        "program_type",
         "effective_from",
         "effective_to",
     )

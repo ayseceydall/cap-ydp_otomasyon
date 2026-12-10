@@ -3,51 +3,43 @@
 {% block title %}Derslerim{% endblock %}
 
 {% block content %}
-    <h1>Derslerim</h1>
+<h1>Derslerim</h1>
 
-    <p>
-        <a class="button" href="{% url 'course_attempt_create' %}">
-            + Ders seç
-        </a>
-    </p>
+<p>Dersleri yalnızca ders kataloğundan seçebilirsin; aradığın ders yoksa koordinatöre talep gönder. Ders kayıtların koordinatör onayından sonra kilitlenir. Onay bekleyen bir talebi geri çekebilirsin; onaylanmış kayıtlar için koordinatörle iletişime geç.</p>
 
-    <table>
-        <thead>
+<p class="actions">
+    <a class="button" href="{% url 'course_attempt_create' %}">Ders kaydı oluştur</a>
+    <a class="button button-secondary" href="{% url 'course_request_list' %}">Katalogda olmayan ders için talep</a>
+</p>
+
+<div class="table-wrap">
+<table>
+    <thead>
+        <tr><th>Ders</th><th>Dönem</th><th>Not</th><th>Ders durumu</th><th>Onay durumu</th><th>Açıklama</th><th></th></tr>
+    </thead>
+    <tbody>
+        {% for attempt in attempts %}
             <tr>
-                <th>Ders kodu</th>
-                <th>Ders adı</th>
-                <th>Akademik dönem</th>
-                <th>Not</th>
-                <th>Ders durumu</th>
-                <th>Onay durumu</th>
-                <th>Ret gerekçesi</th>
+                <td>{{ attempt.course.course_code }} &ndash; {{ attempt.course.course_name }}</td>
+                <td>{{ attempt.term }}</td>
+                <td>{{ attempt.grade|floatformat:"-2"|default:"-" }}</td>
+                <td>{{ attempt.get_academic_status_display }}</td>
+                <td>{{ attempt.get_approval_status_display }}</td>
+                <td>
+                    {% if attempt.rejection_reason %}Ret gerekçesi: {{ attempt.rejection_reason }}
+                    {% elif attempt.cancellation_reason %}İptal gerekçesi: {{ attempt.cancellation_reason }}
+                    {% else %}-{% endif %}
+                </td>
+                <td>
+                    {% if attempt.approval_status == "PENDING" %}
+                        <a href="{% url 'attempt_cancel' attempt.pk %}">Geri çek</a>
+                    {% endif %}
+                </td>
             </tr>
-        </thead>
-
-        <tbody>
-            {% for attempt in attempts %}
-                <tr>
-                    <td>{{ attempt.course.course_code }}</td>
-                    <td>{{ attempt.course.course_name }}</td>
-                    <td>{{ attempt.term }}</td>
-                    <td>{{ attempt.grade|default_if_none:"—" }}</td>
-                    <td>{{ attempt.get_academic_status_display }}</td>
-                    <td>{{ attempt.get_approval_status_display }}</td>
-                    <td>
-    {% if attempt.approval_status == "REJECTED" %}
-        {{ attempt.rejection_reason }}
-    {% else %}
-        —
-    {% endif %}
-</td>
-                </tr>
-            {% empty %}
-                <tr>
-                    <td colspan="7">
-                        Henüz ders kaydın bulunmuyor.
-                    </td>
-                </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+        {% empty %}
+            <tr><td colspan="7" class="empty">Henüz ders kaydın yok.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
 {% endblock %}

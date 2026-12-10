@@ -1,0 +1,23 @@
+{% extends "students/base.html" %}
+
+{% block title %}Erişim yok{% endblock %}
+
+{% block content %}
+<h1>Erişim yok</h1>
+
+<p>Bu sayfayı görüntüleme yetkin yok. Yanlış bir bağlantıya tıkladıysan ana sayfana dönebilirsin; yetkin olması gerektiğini düşünüyorsan koordinatörle iletişime geç.</p>
+
+<p>
+    {% if user.is_authenticated %}
+        {% if user.role == "coordinator" %}
+            <a class="button" href="{% url 'student_list' %}">Ana sayfama dön</a>
+        {% elif user.role == "student" %}
+            <a class="button" href="{% url 'my_profile' %}">Ana sayfama dön</a>
+        {% elif user.role == "chair" %}
+            <a class="button" href="{% url 'chair_dashboard' %}">Ana sayfama dön</a>
+        {% endif %}
+    {% else %}
+        <a class="button" href="{% url 'login' %}">Giriş sayfasına git</a>
+    {% endif %}
+</p>
+{% endblock %}

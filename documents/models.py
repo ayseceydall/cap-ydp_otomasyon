@@ -178,3 +178,95 @@ class StudentDocument(models.Model):
         verbose_name = "Öğrenci belgesi"
         verbose_name_plural = "Öğrenci belgeleri"
         ordering = ["-created_at"]
+
+class DocumentRequest(models.Model):
+    """Koordinatörün öğrenciden istediği ek belge."""
+
+    class Status(models.TextChoices):
+        OPEN = "OPEN", "Bekliyor"
+        FULFILLED = "FULFILLED", "Yüklendi"
+        CANCELLED = "CANCELLED", "İptal edildi"
+
+    student = models.ForeignKey(
+        StudentProfile,
+        on_delete=models.PROTECT,
+        related_name="document_requests",
+        verbose_name="Öğrenci",
+    )
+
+    document_type = models.CharField(
+        max_length=30,
+        choices=StudentDocument.DocumentType.choices,
+        verbose_name="İstenen belge türü",
+    )
+
+    academic_term = models.ForeignKey(
+        AcademicTerm,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="document_requests",
+        verbose_name="Akademik dönem",
+    )
+
+    note = models.TextField(
+        verbose_name="Açıklama",
+        help_text="Öğrenciye gösterilir: neden ve hangi belge istendiği.",
+    )
+
+    due_date = models.DateField(
+        null=True,
+        blank=True,
+        verbose_name="Son yükleme tarihi",
+    )
+
+    status = models.CharField(
+        max_length=10,
+        choices=Status.choices,
+        default=Status.OPEN,
+        verbose_name="Durum",
+    )
+
+    fulfilled_document = models.ForeignKey(
+        StudentDocument,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="fulfilled_requests",
+        verbose_name="Yüklenen belge",
+    )
+
+    requested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="document_requests_made",
+        verbose_name="İsteyen koordinatör",
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name="İstek tarihi",
+    )
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "Belge isteği"
+        verbose_name_plural = "Belge istekleri"
+
+    @property
+    def display_status(self):
+        """Bekliyor / Yüklendi / Onaylandı / Reddedildi / İptal edildi."""
+        if self.status == self.Status.FULFILLED and self.fulfilled_document_id:
+            doc_status = self.fulfilled_document.status
+            if doc_status == StudentDocument.Status.APPROVED:
+                return "Onaylandı"
+            if doc_status == StudentDocument.Status.REJECTED:
+                return "Reddedildi (yeniden yüklenmeli)"
+        return self.get_status_display()
+
+    def __str__(self):
+        return (
+            f"{self.student.student_no} - "
+            f"{self.get_document_type_display()} - "
+            f"{self.get_status_display()}"
+        )

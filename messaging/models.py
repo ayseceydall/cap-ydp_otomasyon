@@ -1,7 +1,17 @@
 
+import os
+import uuid
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
+
+
+def message_attachment_path(instance, filename):
+    # Orijinal dosya adı depolama yolunda kullanılmaz; yalnızca
+    # attachment_original_name alanında indirme adı olarak saklanır.
+    extension = os.path.splitext(filename)[1].lower()
+    return f"message_attachments/{uuid.uuid4().hex}{extension}"
 
 
 class MessageQuerySet(models.QuerySet):
@@ -43,7 +53,7 @@ class Message(models.Model):
 
     
     attachment = models.FileField(
-        upload_to="message_attachments/%Y/%m/",
+        upload_to=message_attachment_path,
         blank=True,
         null=True,
         verbose_name="Mesaj eki",

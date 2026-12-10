@@ -119,6 +119,7 @@ class StudentCreateForm(forms.Form):
             first_name=self.cleaned_data["first_name"],
             last_name=self.cleaned_data["last_name"],
             role=User.Role.STUDENT,
+            must_change_password=True,
         )
 
         profile = StudentProfile.objects.create(
@@ -183,3 +184,88 @@ class GanoUpdateForm(forms.ModelForm):
 
     
 
+
+
+class StudentEditForm(forms.Form):
+    """Koordinatörün öğrenci bilgilerini gerekçeyle düzeltmesi."""
+
+    first_name = forms.CharField(label="Ad", max_length=150)
+    last_name = forms.CharField(label="Soyad", max_length=150)
+    email = forms.EmailField(label="Okul e-postası")
+    student_no = forms.CharField(label="Öğrenci numarası", max_length=20)
+    program_type = forms.ChoiceField(
+        label="Program türü",
+        choices=StudentProfile.ProgramType.choices,
+    )
+    acceptance_academic_year = forms.RegexField(
+        label="Kabul edildiği akademik yıl",
+        regex=r"^\d{4}-\d{4}$",
+        error_messages={"invalid": "Örnek format: 2025-2026"},
+    )
+    acceptance_term = forms.ChoiceField(
+        label="Kabul dönemi",
+        choices=StudentProfile.Term.choices,
+    )
+    change_reason = forms.CharField(
+        label="Değişiklik gerekçesi",
+        widget=forms.Textarea(attrs={"rows": 2}),
+    )
+
+    FIELDS = [
+        ("first_name", "user"),
+        ("last_name", "user"),
+        ("email", "user"),
+        ("student_no", "profile"),
+        ("program_type", "profile"),
+        ("acceptance_academic_year", "profile"),
+        ("acceptance_term", "profile"),
+    ]
+
+    def __init__(self, *args, profile=None, **kwargs):
+        self.profile = profile
+        initial = {}
+        for name, owner in self.FIELDS:
+            source = profile.user if owner == "user" else profile
+            initial[name] = getattr(source, name)
+        kwargs.setdefault("initial", initial)
+        super().__init__(*args, **kwargs)
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].strip()
+        if User.objects.filter(email__iexact=email).exclude(
+            pk=self.profile.user_id
+        ).exists():
+            raise forms.ValidationError("Bu e-posta adresi başka bir kullanıcıda kayıtlı.")
+        return email
+
+    def clean_student_no(self):
+        student_no = self.cleaned_data["student_no"].strip()
+        if StudentProfile.objects.filter(student_no=student_no).exclude(
+            pk=self.profile.pk
+        ).exists():
+            raise forms.ValidationError("Bu öğrenci numarası başka bir öğrencide kayıtlı.")
+        return student_no
+
+    def clean_change_reason(self):
+        reason = self.cleaned_data["change_reason"].strip()
+        if not reason:
+            raise forms.ValidationError("Gerekçe yazmalısın.")
+        return reason
+
+    @transaction.atomic
+    def save(self):
+        """Değişen alanları kaydeder; (eski, yeni) sözlüklerini döner."""
+        old, new = {}, {}
+        for name, owner in self.FIELDS:
+            source = self.profile.user if owner == "user" else self.profile
+            before = getattr(source, name)
+            after = self.cleaned_data[name]
+            if str(before) != str(after):
+                old[name] = before
+                new[name] = after
+                setattr(source, name, after)
+        if any(owner == "user" and name in new for name, owner in self.FIELDS):
+            self.profile.user.save()
+        if any(owner == "profile" and name in new for name, owner in self.FIELDS):
+            self.profile.save()
+        return old, new

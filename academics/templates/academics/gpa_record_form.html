@@ -1,0 +1,21 @@
+{% extends "students/base.html" %}
+
+{% block title %}GANO kaydı{% endblock %}
+
+{% block content %}
+<p><a href="{% url 'student_overview' student.pk %}">&larr; {{ student }}</a></p>
+
+<h1>Dönem sonu GANO kaydı</h1>
+
+<p>
+    Resmî transkriptteki dönem sonu ortalamalarını gir. Kayıtlar değiştirilemez;
+    hatalı bir girişi düzeltmek için aynı dönem için gerekçeli yeni kayıt gir.
+    En son girilen kayıt geçerli sayılır, eskisi geçmişte kalır.
+</p>
+
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Kaydet</button>
+</form>
+{% endblock %}

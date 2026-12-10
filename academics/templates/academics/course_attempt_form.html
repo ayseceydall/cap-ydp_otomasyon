@@ -1,21 +1,49 @@
 {% extends "students/base.html" %}
 
-{% block title %}Ders Seç{% endblock %}
+{% block title %}Ders kaydı{% endblock %}
 
 {% block content %}
-    <h1>Ders Seçimi</h1>
+    <h1>Ders kaydı</h1>
 
     <p>
         Katalogdan dersi ve hangi akademik dönemde alacağını seç.
         Gönderdiğin kayıt koordinatör tarafından incelenecek.
+        Aradığın ders listede yoksa
+        <a href="{% url 'course_request_create' %}">koordinatöre ders talebi gönder</a>.
     </p>
 
-    <form method="post">
+    <form method="post" class="form-card">
         {% csrf_token %}
+
+        <p>
+            <label for="course-search">Ders kodu veya adıyla ara</label>
+            <input type="search" id="course-search" placeholder="Örn. 3301156 veya Veri" autocomplete="off">
+        </p>
 
         {{ form.as_p }}
 
-        <button type="submit">Onaya gönder</button>
-        <a href="{% url 'course_attempt_list' %}">Vazgeç</a>
+        <p class="actions">
+            <button type="submit">Onaya gönder</button>
+            <a href="{% url 'course_attempt_list' %}">Vazgeç</a>
+        </p>
     </form>
+
+    <script>
+    (function () {
+        var input = document.getElementById("course-search");
+        var select = document.getElementById("id_course");
+        if (!input || !select) { return; }
+        input.addEventListener("input", function () {
+            var q = input.value.toLocaleLowerCase("tr");
+            var first = null;
+            Array.prototype.forEach.call(select.options, function (opt) {
+                if (!opt.value) { return; }
+                var show = opt.text.toLocaleLowerCase("tr").indexOf(q) !== -1;
+                opt.hidden = !show;
+                if (show && first === null) { first = opt; }
+            });
+            if (q && first) { select.value = first.value; }
+        });
+    })();
+    </script>
 {% endblock %}

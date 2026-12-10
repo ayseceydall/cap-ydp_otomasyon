@@ -1,46 +1,57 @@
 {% extends "students/base.html" %}
 
-{% block title %}Bölüm Başkanı İzleme Paneli{% endblock %}
+{% block title %}Bölüm başkanı izleme paneli{% endblock %}
 
 {% block content %}
-    <h1>Bölüm Başkanı İzleme Paneli</h1>
+<h1>İzleme paneli</h1>
 
-    <p>
-        Bu panel salt okunurdur. Buradan kayıt eklenemez veya değiştirilemez.
-    </p>
+<p class="notice">Bu panel salt okunurdur. Bölüm başkanı kayıtları izler; hiçbir veriyi ekleyemez, değiştiremez veya silemez.</p>
 
-    <h2>Kayıtlı Öğrenciler</h2>
+<div class="summary-grid">
+    <div class="stat"><span>Toplam öğrenci</span><strong>{{ counts.total }}</strong></div>
+    <div class="stat"><span>Çift ana dal</span><strong>{{ counts.cap }}</strong></div>
+    <div class="stat"><span>Yan dal</span><strong>{{ counts.ydp }}</strong></div>
+    <div class="stat"><span>Aktif</span><strong>{{ counts.active }}</strong></div>
+    <div class="stat"><span>Uyarısı olan</span><strong>{{ counts.warnings }}</strong></div>
+</div>
 
-    <table>
-        <thead>
+<h2>Öğrenciler</h2>
+
+<div class="table-wrap">
+<table>
+    <thead><tr><th>Öğrenci no</th><th>Ad soyad</th><th>Program</th><th>Kabul dönemi</th><th>Durum</th><th>Son kontrol</th></tr></thead>
+    <tbody>
+        {% for student in students %}
             <tr>
-                <th>Öğrenci numarası</th>
-                <th>Ad soyad</th>
-                <th>Program</th>
-                <th>Kabul dönemi</th>
-                <th>Durum</th>
+                <td><a href="{% url 'student_overview' student.pk %}">{{ student.student_no }}</a></td>
+                <td>{{ student.user.get_full_name|default:student.user.username }}</td>
+                <td>{{ student.get_program_type_display }}</td>
+                <td>{{ student.acceptance_academic_year }} {{ student.get_acceptance_term_display }}</td>
+                <td>{{ student.get_status_display }}</td>
+                <td>
+                    {% if student.latest_run %}
+                        <span class="level level-{{ student.latest_run.overall_level }}">{{ student.latest_run.get_overall_level_display }}</span>
+                        <br><small>{{ student.latest_run.created_at|date:"d.m.Y" }}, {{ student.latest_run.rule_version.version_code }}</small>
+                    {% else %}
+                        <span class="muted">Yapılmadı</span>
+                    {% endif %}
+                </td>
             </tr>
-        </thead>
+        {% empty %}
+            <tr><td colspan="6" class="empty">Henüz öğrenci kaydı yok.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
 
-        <tbody>
-            {% for student in students %}
-                <tr>
-                    <td>{{ student.student_no }}</td>
-                    <td>
-                        {{ student.user.get_full_name|default:student.user.username }}
-                    </td>
-                    <td>{{ student.get_program_type_display }}</td>
-                    <td>
-                        {{ student.acceptance_academic_year }}
-                        {{ student.get_acceptance_term_display }}
-                    </td>
-                    <td>{{ student.get_status_display }}</td>
-                </tr>
-            {% empty %}
-                <tr>
-                    <td colspan="5">Henüz öğrenci kaydı bulunmuyor.</td>
-                </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+<h2>Son işlemler</h2>
+
+<ul>
+    {% for log in recent_logs %}
+        <li>{{ log.created_at|date:"d.m.Y H:i" }} &ndash; {{ log.actor.get_full_name|default:log.actor.username|default:"Sistem" }}: {{ log.summary }}</li>
+    {% empty %}
+        <li class="empty">Henüz işlem kaydı yok.</li>
+    {% endfor %}
+</ul>
+<p><a href="{% url 'audit_log_list' %}">Tüm işlem kayıtlarını gör</a></p>
 {% endblock %}

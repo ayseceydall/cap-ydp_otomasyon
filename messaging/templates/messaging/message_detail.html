@@ -23,7 +23,7 @@
 
 <hr>
 
-<div style="white-space: pre-wrap;">{{ message.body }}</div>
+<div class="message-body">{{ message.body }}</div>
 
 {% if message.attachment %}
     <p>
@@ -41,12 +41,12 @@
 
 
 <p>
-    <a href="{% url 'message_inbox' %}">Gelen Kutusu</a>
+    <a href="{% url 'message_inbox' %}">Gelen kutusu</a>
 
     {% if user.role != "chair" %}
         |
         <a href="{% url 'message_sent' %}">
-            Gönderilen Mesajlar
+            Gönderilen mesajlar
         </a>
     {% endif %}
 </p>

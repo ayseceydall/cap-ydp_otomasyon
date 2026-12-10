@@ -1,0 +1,61 @@
+{% extends "students/base.html" %}
+
+{% block title %}{{ protocol.code }}{% endblock %}
+
+{% block content %}
+<p><a href="{% url 'protocol_list' %}">&larr; Protokoller</a></p>
+
+<h1>{{ protocol.code }}</h1>
+
+<p>
+    {{ protocol.get_program_type_display }}:
+    <strong>{{ protocol.main_department }}</strong> (ana dal) →
+    <strong>{{ protocol.program_department }}</strong><br>
+    Sürüm: {{ protocol.version_label }}<br>
+    Toplam: {{ protocol.total_ects|floatformat:"-2" }} AKTS
+</p>
+{% if protocol.notes %}<p>{{ protocol.notes|linebreaksbr }}</p>{% endif %}
+
+{% if user.role == "coordinator" and not items %}
+    <p><a class="button" href="{% url 'protocol_import' protocol.pk %}">Ders listesini CSV ile aktar</a></p>
+{% endif %}
+
+<h2>Ders listesi</h2>
+<div class="table-wrap">
+<table>
+    <thead><tr><th>Sıra</th><th>Ders</th><th>AKTS</th><th>Tür</th><th>Dipnot</th></tr></thead>
+    <tbody>
+        {% for item in items %}
+            <tr>
+                <td>{{ item.order }}</td>
+                <td>{{ item.display_name }}</td>
+                <td>{{ item.ects|floatformat:"-2" }}</td>
+                <td>{% if item.is_elective_slot %}Seçmeli yuva{% else %}Zorunlu{% endif %}</td>
+                <td>{{ item.footnotes|default:"-" }}</td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="5" class="empty">Ders listesi henüz aktarılmadı.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+
+<h2>Dipnot muafiyetleri</h2>
+<div class="table-wrap">
+<table>
+    <thead><tr><th>Dipnot</th><th>Ana dalda alınan ders</th><th>Muaf sayılan ders</th><th>Kısıt</th></tr></thead>
+    <tbody>
+        {% for exemption in exemptions %}
+            <tr>
+                <td>{{ exemption.footnote_no }}</td>
+                <td>{{ exemption.source_course_code }} {{ exemption.source_course_name }}<br><small>{{ exemption.source_note }}</small></td>
+                <td>{{ exemption.exempted_course }}</td>
+                <td>{% if exemption.exclusive_group %}Dipnotlar ({{ exemption.exclusive_group }}) içinden yalnızca biri kullanılabilir{% else %}-{% endif %}</td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="4" class="empty">Dipnot muafiyeti yok.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endblock %}

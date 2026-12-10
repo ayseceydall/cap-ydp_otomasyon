@@ -1,20 +1,20 @@
 
 {% extends "students/base.html" %}
 
-{% block title %}Öğrenci Yönetimi{% endblock %}
+{% block title %}Öğrenciler{% endblock %}
 
 {% block content %}
-    <h1>Öğrenci Yönetimi</h1>
+    <h1>Öğrenciler</h1>
 
-    <p>
-        <a class="button" href="{% url 'student_create' %}">
-            + Yeni öğrenci ekle
-        </a>
+    <p class="actions">
+        <a class="button" href="{% url 'student_create' %}">Yeni öğrenci ekle</a>
+        <a class="button button-secondary" href="{% url 'import_students' %}">CSV ile öğrenci aktar</a>
+        <a class="button button-secondary" href="{% url 'import_attempts' %}">CSV ile geçmiş ders aktar</a>
     </p>
+    <p class="muted">Sistem, başvurusu kabul edilmiş öğrencileri takip eder; başvuru değerlendirmesi sistem dışında yapılır.</p>
 
-    <form method="get">
-        <label for="q">Öğrenci ara</label>
-        <p>
+    <form method="get" class="inline-form" role="search">
+        <label for="q" class="visually-hidden">Öğrenci ara</label>
             <input
                 id="q"
                 type="search"
@@ -22,12 +22,12 @@
                 value="{{ query }}"
                 placeholder="Öğrenci no, ad, soyad veya kullanıcı adı"
             >
-        </p>
 
         <button type="submit">Ara</button>
         <a href="{% url 'student_list' %}">Temizle</a>
     </form>
 
+    <div class="table-wrap">
     <table>
         <thead>
             <tr>
@@ -54,19 +54,15 @@
                     </td>
                     <td>{{ student.get_status_display }}</td>
                     <td>
-                        <a
-                            class="button"
-                            href="{% url 'coordinator_update_gano' student.pk %}"
-                        >
-                            GANO Düzenle
-                        </a>
+                        <a href="{% url 'student_overview' student.pk %}">Ayrıntı ve uyarılar</a>
                     </td>
                 </tr>
             {% empty %}
                 <tr>
-                    <td colspan="6">Henüz öğrenci kaydı bulunmuyor.</td>
+                    <td colspan="6" class="empty">Kayıtlı öğrenci yok. Yeni öğrenci ekleyebilir veya CSV ile aktarabilirsin.</td>
                 </tr>
             {% endfor %}
         </tbody>
     </table>
+    </div>
 {% endblock %}

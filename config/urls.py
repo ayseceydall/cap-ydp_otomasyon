@@ -14,4 +14,5 @@ urlpatterns = [
     path("akademik/", include("academics.urls")),
     path("belgeler/", include("documents.urls")),
     path("mesajlar/", include("messaging.urls")),
+    path("islem-kayitlari/", include("auditlog.urls")),
 ]

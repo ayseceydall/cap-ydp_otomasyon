@@ -1,0 +1,3 @@
+ogrenci_no,ad,soyad,eposta,kullanici_adi,program,kabul_yili,kabul_donemi,protokol_kodu
+TEST1001,Ayşe,Örnek,ayse.ornek@example.com,test_ayse,CAP,2025-2026,GÜZ,EEM-BM-2026
+TEST1002,Mehmet,Deneme,mehmet.deneme@example.com,test_mehmet,YDP,2025-2026,BAHAR,

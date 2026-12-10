@@ -1,0 +1,121 @@
+{% extends "students/base.html" %}
+
+{% block title %}İşlem kayıtları{% endblock %}
+
+{% block content %}
+<h1>İşlem kayıtları</h1>
+
+<p>
+    Sistemde yapılan her önemli işlem; kimin, ne zaman, hangi kayıtta ne
+    yaptığı ile eski ve yeni değerleriyle burada tutulur. Kayıtlar
+    değiştirilemez ve silinemez.
+</p>
+
+<form method="get" class="filters">
+    <div>
+        <label for="f-action">İşlem türü</label>
+        <select id="f-action" name="action">
+            <option value="">Tümü</option>
+            {% for value, label in actions %}
+                <option value="{{ value }}" {% if selected.action == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div>
+        <label for="f-model">Kayıt türü</label>
+        <select id="f-model" name="model">
+            <option value="">Tümü</option>
+            {% for value, label in models %}
+                <option value="{{ value }}" {% if selected.model == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div>
+        <label for="f-actor">İşlemi yapan</label>
+        <select id="f-actor" name="actor">
+            <option value="">Tümü</option>
+            {% for person in actors %}
+                <option value="{{ person.pk }}" {% if selected.actor == person.pk|stringformat:"s" %}selected{% endif %}>
+                    {{ person.get_full_name|default:person.username }} ({{ person.get_role_display }})
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+    <div>
+        <label for="f-from">Başlangıç</label>
+        <input id="f-from" type="date" name="from" value="{{ selected.from }}">
+    </div>
+    <div>
+        <label for="f-to">Bitiş</label>
+        <input id="f-to" type="date" name="to" value="{{ selected.to }}">
+    </div>
+    <div>
+        <label for="f-q">Ara</label>
+        <input id="f-q" type="search" name="q" value="{{ selected.q }}" placeholder="Açıklama, gerekçe veya kayıt no">
+    </div>
+    <div class="filter-actions">
+        <button type="submit">Filtrele</button>
+        <a href="{% url 'audit_log_list' %}">Temizle</a>
+    </div>
+</form>
+
+<div class="table-wrap">
+<table>
+    <thead>
+        <tr>
+            <th>Tarih</th>
+            <th>İşlemi yapan</th>
+            <th>İşlem</th>
+            <th>Kayıt</th>
+            <th>Açıklama</th>
+            <th>Eski &rarr; yeni değer</th>
+            <th>Gerekçe</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for entry in page %}
+            <tr>
+                <td>{{ entry.created_at|date:"d.m.Y H:i" }}</td>
+                <td>
+                    {% if entry.actor %}
+                        {{ entry.actor.get_full_name|default:entry.actor.username }}<br>
+                        <small>{{ entry.actor.get_role_display }}</small>
+                    {% else %}
+                        Sistem
+                    {% endif %}
+                </td>
+                <td>{{ entry.get_action_display }}</td>
+                <td>{{ entry.model_name }} #{{ entry.object_id }}</td>
+                <td>{{ entry.summary }}</td>
+                <td>
+                    {% for change in entry.changes %}
+                        <div class="change">
+                            <strong>{{ change.field }}:</strong>
+                            {% if change.has_old %}<span class="old">{{ change.old }}</span> &rarr;{% endif %}
+                            <span class="new">{{ change.new }}</span>
+                        </div>
+                    {% empty %}
+                        -
+                    {% endfor %}
+                </td>
+                <td>{{ entry.reason|default:"-" }}</td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="7" class="empty">Bu filtrelere uyan işlem kaydı yok.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+
+{% if page.paginator.num_pages > 1 %}
+    <nav class="pagination" aria-label="Sayfalar">
+        {% if page.has_previous %}
+            <a href="?{{ filter_query }}&page={{ page.previous_page_number }}">&larr; Önceki</a>
+        {% endif %}
+        <span>Sayfa {{ page.number }} / {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}
+            <a href="?{{ filter_query }}&page={{ page.next_page_number }}">Sonraki &rarr;</a>
+        {% endif %}
+    </nav>
+{% endif %}
+{% endblock %}

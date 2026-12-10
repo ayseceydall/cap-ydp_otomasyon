@@ -1,0 +1,23 @@
+{% extends "students/base.html" %}
+
+{% block title %}Geçersiz istek{% endblock %}
+
+{% block content %}
+<h1>Geçersiz istek</h1>
+
+<p>İsteğin işlenemedi. Sayfayı yenileyip tekrar dene.</p>
+
+<p>
+    {% if user.is_authenticated %}
+        {% if user.role == "coordinator" %}
+            <a class="button" href="{% url 'student_list' %}">Ana sayfama dön</a>
+        {% elif user.role == "student" %}
+            <a class="button" href="{% url 'my_profile' %}">Ana sayfama dön</a>
+        {% elif user.role == "chair" %}
+            <a class="button" href="{% url 'chair_dashboard' %}">Ana sayfama dön</a>
+        {% endif %}
+    {% else %}
+        <a class="button" href="{% url 'login' %}">Giriş sayfasına git</a>
+    {% endif %}
+</p>
+{% endblock %}

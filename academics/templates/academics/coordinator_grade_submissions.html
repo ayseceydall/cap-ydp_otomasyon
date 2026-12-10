@@ -11,14 +11,11 @@
     </p>
 
     {% for submission in submissions %}
-        <section style="border: 1px solid #ddd;
-                        padding: 18px;
-                        margin-bottom: 20px;
-                        border-radius: 8px;">
+        <section class="card">
 
-            <h2>
+            <h2 class="card-title">
                 {{ submission.course_attempt.course.course_code }}
-                — {{ submission.course_attempt.course.course_name }}
+                &ndash; {{ submission.course_attempt.course.course_name }}
             </h2>
 
             <p>
@@ -71,8 +68,7 @@
             </form>
 
             <form method="post"
-                  action="{% url 'decide_grade_submission' submission.pk %}"
-                  style="margin-top: 12px;">
+                  action="{% url 'decide_grade_submission' submission.pk %}">
 
                 {% csrf_token %}
 
@@ -85,7 +81,6 @@
                     name="rejection_reason"
                     rows="3"
                     required
-                    style="width: 100%; box-sizing: border-box;"
                 ></textarea>
 
                 <button type="submit" name="action" value="reject">
@@ -95,6 +90,6 @@
         </section>
 
     {% empty %}
-        <p>Şu anda onay bekleyen not bulunmuyor.</p>
+        <p class="empty">Şu anda onay bekleyen not yok.</p>
     {% endfor %}
 {% endblock %}

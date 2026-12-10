@@ -1,19 +1,19 @@
 
 {% extends "students/base.html" %}
 
-{% block title %}Gelen Kutusu{% endblock %}
+{% block title %}Gelen kutusu{% endblock %}
 
 {% block content %}
-<h1>Gelen Kutusu</h1>
+<h1>Gelen kutusu</h1>
 
 
 {% if user.role != "chair" %}
     <p>
         <a class="button" href="{% url 'message_compose' %}">
-            + Yeni Mesaj
+            Yeni mesaj
         </a>
         <a href="{% url 'message_sent' %}">
-            Gönderilen Mesajlar
+            Gönderilen mesajlar
         </a>
     </p>
 {% else %}

@@ -1,0 +1,52 @@
+{% extends "students/base.html" %}
+
+{% block title %}{{ version.version_code }}{% endblock %}
+
+{% block content %}
+<p><a href="{% url 'rule_version_list' %}">&larr; Kural ayarları</a></p>
+
+<h1>{{ version.version_code }}</h1>
+
+<p>
+    <strong>{{ version.title }}</strong><br>
+    Program: {{ version.get_program_type_display }}<br>
+    Geçerlilik başlangıcı: {{ version.effective_from|date:"d.m.Y" }}
+    {% if version.effective_to %}
+        &ndash; bitişi: {{ version.effective_to|date:"d.m.Y" }}
+    {% endif %}<br>
+    Oluşturan:
+    {% if version.created_by %}
+        {{ version.created_by.get_full_name|default:version.created_by.username }}
+    {% else %}
+        İlk kurulum (yönergeden aktarıldı)
+    {% endif %},
+    {{ version.created_at|date:"d.m.Y H:i" }}<br>
+    Bu sürümle yapılan kontrol sayısı: {{ check_count }}
+</p>
+
+{% if version.notes %}
+    <h2>Gerekçe ve dayanak</h2>
+    <p>{{ version.notes|linebreaksbr }}</p>
+{% endif %}
+
+<h2>Kural değerleri</h2>
+
+<table>
+    <thead>
+        <tr>
+            <th>Kural</th>
+            <th>Değer</th>
+            <th>Yönerge maddesi</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for row in version.rule_rows %}
+            <tr>
+                <td>{{ row.label }}</td>
+                <td><strong>{{ row.value|default:"-" }}</strong></td>
+                <td>{{ row.article|default:"-" }}</td>
+            </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

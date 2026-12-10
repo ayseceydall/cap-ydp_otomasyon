@@ -1,0 +1,12 @@
+{% extends "students/base.html" %}
+
+{% block title %}Oturum doğrulanamadı{% endblock %}
+
+{% block content %}
+<h1>Oturum doğrulanamadı</h1>
+<p>
+    Güvenlik doğrulaması başarısız oldu. Sayfa uzun süre açık kaldıysa veya
+    başka bir sekmede çıkış yaptıysan bu olabilir. Sayfayı yenileyip tekrar dene.
+</p>
+<p><a class="button" href="{% url 'login' %}">Giriş sayfasına git</a></p>
+{% endblock %}

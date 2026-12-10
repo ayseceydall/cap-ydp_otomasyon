@@ -1,0 +1,60 @@
+{% extends "students/base.html" %}
+
+{% block title %}Yeni kural sürümü{% endblock %}
+
+{% block content %}
+<p><a href="{% url 'rule_version_list' %}">&larr; Kural ayarları</a></p>
+
+<h1>Yeni kural sürümü: {{ program_label }}</h1>
+
+{% if base_version %}
+    <p>
+        Değerler, geçerli sürüm <strong>{{ base_version.version_code }}</strong>
+        üzerinden önceden dolduruldu. Yalnızca değişen kuralları güncelle.
+        Kaydettiğinde yeni bir sürüm oluşur; {{ base_version.version_code }}
+        ve onunla yapılmış kontroller değişmez.
+    </p>
+{% endif %}
+
+<form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+
+    {% for field in form %}
+        {% if not field.name|slice:":7" == "value__" and not field.name|slice:":9" == "article__" %}
+            <p>
+                {{ field.label_tag }}
+                {{ field }}
+                {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+                {{ field.errors }}
+            </p>
+        {% endif %}
+    {% endfor %}
+
+    <h2>Kurallar</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Kural</th>
+                <th>Değer</th>
+                <th>Yönerge maddesi</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for value_field, article_field in form.rule_field_pairs %}
+                <tr>
+                    <td>
+                        {{ value_field.label }}
+                        {% if value_field.help_text %}<br><small>{{ value_field.help_text }}</small>{% endif %}
+                    </td>
+                    <td>{{ value_field }}{{ value_field.errors }}</td>
+                    <td>{{ article_field }}{{ article_field.errors }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <p><button type="submit">Yeni sürümü kaydet</button></p>
+</form>
+{% endblock %}

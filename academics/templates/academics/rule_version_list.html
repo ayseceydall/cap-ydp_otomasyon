@@ -1,0 +1,73 @@
+{% extends "students/base.html" %}
+
+{% block title %}Kural ayarları{% endblock %}
+
+{% block content %}
+<h1>Yönerge kural ayarları</h1>
+
+<p>
+    Sayısal kurallar burada sürüm olarak tutulur. Her sürüm yönerge maddesiyle
+    birlikte saklanır ve sonradan değiştirilemez. Değer değiştiğinde yeni sürüm
+    oluşturulur; önceki kontroller kendi sürümleriyle kalır.
+</p>
+
+{% for program in programs %}
+    <h2>{{ program.label }}</h2>
+
+    {% if program.current %}
+        <p>
+            Bugün ({{ today|date:"d.m.Y" }}) geçerli sürüm:
+            <a href="{% url 'rule_version_detail' program.current.pk %}">
+                <strong>{{ program.current.version_code }}</strong>
+            </a>
+        </p>
+    {% else %}
+        <p class="level level-WARNING">Bu program için bugün geçerli bir kural sürümü yok.</p>
+    {% endif %}
+
+    {% if user.role == "coordinator" %}
+        <p>
+            <a class="button" href="{% url 'rule_version_create' program.code %}">
+                Yeni sürüm oluştur
+            </a>
+        </p>
+    {% endif %}
+
+    <table>
+        <thead>
+            <tr>
+                <th>Sürüm kodu</th>
+                <th>Başlık</th>
+                <th>Geçerlilik başlangıcı</th>
+                <th>Oluşturan</th>
+                <th>Oluşturulma</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for version in program.versions %}
+                <tr>
+                    <td>
+                        <a href="{% url 'rule_version_detail' version.pk %}">
+                            {{ version.version_code }}
+                        </a>
+                    </td>
+                    <td>{{ version.title }}</td>
+                    <td>{{ version.effective_from|date:"d.m.Y" }}</td>
+                    <td>
+                        {% if version.created_by %}
+                            {{ version.created_by.get_full_name|default:version.created_by.username }}
+                        {% else %}
+                            İlk kurulum
+                        {% endif %}
+                    </td>
+                    <td>{{ version.created_at|date:"d.m.Y H:i" }}</td>
+                </tr>
+            {% empty %}
+                <tr>
+                    <td colspan="5">Henüz kural sürümü yok.</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% endfor %}
+{% endblock %}

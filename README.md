@@ -1,114 +1,165 @@
 # ÇAP/YDP Öğrenci Takip Otomasyonu
 
-## Proje Hakkında
+Selçuk Üniversitesi'nde çift ana dal (ÇAP) ve yan dal (YDP) öğrencilerinin
+kabulden sonraki takibini yapan web uygulaması: protokol ders listesi, ders
+denemeleri ve notlar, GANO kayıtları, yönerge kurallarına göre uyarılar,
+belgeler, mesajlaşma, karar ve form çıktıları.
 
-Bu projeyi, bölümümüzdeki çift anadal (ÇAP) ve yandal (YDP) öğrencilerinin ders, not ve belge süreçlerini daha kolay takip edebilmek için geliştirdim.
+> Başvuru ve başvuru değerlendirmesi bu sistemin kapsamı dışındadır.
+> Öğrenciler sisteme kabul edildikten sonra koordinatör tarafından eklenir.
 
-Şu anda bu işlemlerin bir kısmı formlar ve kâğıtlar üzerinden yürütüldüğü için öğrenci bilgilerinin tek bir yerde tutulmasını ve gerektiğinde kolayca görüntülenmesini amaçladım. Sistem üzerinden öğrencilerin ders durumları, belgeleri ve akademik ilerlemeleri takip edilebiliyor. Ayrıca öğrenci ile koordinatör arasında mesajlaşma da yapılabiliyor.
+Ayrıntılı tasarım açıklaması (mimari, veri modeli, kural motoru, güvenlik
+önlemleri ve yapılan testler): [docs/TASARIM.md](docs/TASARIM.md)
 
-## Canlı Uygulama
+## Canlı uygulama ve kaynak kod
 
-Uygulamayı aşağıdaki bağlantıdan ziyaret edebilirsiniz:
+- Canlı uygulama: https://cap-ydp-otomasyon-6eoy.onrender.com/
+- Kaynak kod: https://github.com/ayseceydall/cap-ydp_otomasyon
 
-https://cap-ydp-otomasyon-6eoy.onrender.com/
+## Roller
 
-## Kullandığım Teknolojiler
+| Rol | Ne yapabilir | Ne yapamaz |
+|---|---|---|
+| **Koordinatör** | Öğrenci ekler (tek tek veya CSV), protokol ve ders kataloğunu yönetir, ders/not kayıtlarını onaylar veya gerekçeyle reddeder, düzeltme ve iptal yapar, GANO girer, kural sürümü oluşturur, kural kontrolü çalıştırır, belge ister, mezuniyet/sertifika/kayıt silme kararını verir, form çıktısı alır, işlem kayıtlarını görür. | Kayıt silemez (sistemde silme yoktur; iptal ve düzeltme izli yapılır). |
+| **Bölüm başkanı** | Tüm öğrencilerin durumunu, kural kontrolü sonuçlarını, protokolleri, kural sürümlerini ve **işlem kayıtlarını** (kim, ne zaman, ne yaptı, eski ve yeni değer) izler. | Hiçbir veriyi değiştiremez. Değiştirme adreslerine istek gönderirse sunucu "Erişim yok" sayfası döner. |
+| **Öğrenci** | Yalnızca kendi ders listesini, denemelerini, ilerlemesini, kural kontrolü sonucunu ve belgelerini görür; ders kaydı ve not bildirimi gönderir, belge yükler, koordinatörle mesajlaşır. | Başka öğrencinin hiçbir verisini göremez. Onaylanmış kaydı değiştiremez. |
 
-Projeyi geliştirirken şu teknolojilerden yararlandım:
+## Özellikler
 
-- **Python ve Django:** Uygulamanın temel yapısı ve sunucu tarafı
-- **HTML ve CSS:** Sayfaların tasarımı
-- **Veritabanı:** Öğrenci, ders, not ve mesaj kayıtlarının tutulması
-- **Supabase Storage:** Yüklenen belgelerin saklanması
-- **Render:** Uygulamanın internette yayımlanması
-- **Git ve GitHub:** Kodların saklanması ve yapılan değişikliklerin takibi
+**Yönerge kuralları (sabit kodlanmadı)**
+- Sayısal kurallar (ör. ÇAP için 2.72 ana dal GANO sınırı, YDP için 30 AKTS)
+  kodda değil, **kural sürümlerinde** tutulur. Her değerin yanında yönerge
+  maddesi yazılıdır.
+- Koordinatör "Kural sürümleri" ekranından yeni sürüm oluşturur. Eski sürümler
+  değişmez; her kural kontrolü, o an kullanılan değerlerin kopyasıyla
+  saklanır. Bu sayede yeni sürüm eski kontrolleri değiştirmez.
+- Başlangıç sürümleri: **CAP-2026-01** (Çift Ana Dal Yönergesi, senato
+  20.05.2026) ve **YDP-2023-01** (Yan Dal Yönergesi, senato 26.10.2023).
+- Kural kontrolü her öğrenci için Uygun / Bilgi / Uyarı / Kritik sonucu ve
+  dayanak maddesini gösterir. Uyarı çıkarsa öğrenci kendi panelinde görür
+  (e-posta ayarlıysa bildirim de gider). Sistem uyarır, kararı koordinatör verir.
 
-## Kullanıcı Rolleri
+**OBİS'e hazırlık**
+- OBİS bağlantısı yoktur; tüm veriler elle veya CSV ile girilir. Veri girişi
+  servis katmanından (`academics/services.py`, `academics/csv_import.py`)
+  geçer ve öğrenci numarası benzersiz anahtar olarak kullanılır. İleride
+  OBİS'ten gelen veri aynı içe aktarma fonksiyonlarıyla işlenebilir.
 
-Sistemde üç farklı kullanıcı rolü bulunuyor.
+**Protokol ve ders takibi**
+- Protokol ders listesi, seçmeli yuvalar ve dipnot muafiyetleri CSV ile
+  aktarılır (örnek: `docs/ornek_csv/`). Birlikte kullanılamayan dipnotlar
+  (ör. 1 ve 3) sistemde engellenir.
+- Öğrenci dersleri yalnızca katalogdan seçer (kod veya adla arayarak);
+  katalogda olmayan ders için koordinatöre talep gönderir, koordinatör
+  onaylarsa ders kataloğa eklenir.
+- Aynı dersin her alınışı ayrı deneme olarak tutulur.
+- Tamamlanan / kalan ders ve AKTS özeti öğrencide ve koordinatörde görünür.
+- Koordinatör öğrencinin listesine gerekçeyle ders ekler, çıkarır, seçmeli
+  yuvayı doldurur; katalogdaki ders değişiklikleri gerekçeyle kaydedilir.
 
-**Koordinatör:** Öğrenci ekleme, ders ve not kayıtlarını inceleme, belgeleri değerlendirme ve öğrencilerin akademik durumlarını takip etme işlemlerini yapar.
+**Onay, düzeltme, iptal ve geçmiş**
+- Ders ve not kayıtları "Onay bekliyor" ile başlar; onaylanan kayıt kilitlenir.
+  Red gerekçe ister. Yanlış not, yeni kayıtla düzeltilir (eskisi "Düzeltildi"
+  olarak kalır). İptal gerekçe ister. **Hiçbir kayıt silinmez.**
+- Geçmiş dönem dersleri ve öğrenciler CSV ile toplu aktarılır. Dosyada tek
+  hata varsa hiçbir satır kaydedilmez ve hatalar satır numarasıyla gösterilir.
+- Her önemli işlem değiştirilemez işlem kaydına yazılır; bölüm başkanı ve
+  koordinatör "İşlem kayıtları" ekranında filtreleyerek görür.
 
-**Öğrenci:** Kendi bilgilerini ve ders durumunu görüntüleyebilir, belge yükleyebilir ve koordinatörle mesajlaşabilir.
+**Belgeler ve mesajlaşma**
+- Her öğrencinin kartında belge arşivi vardır; belgeler sürümlenir, eski
+  sürümler arşivde kalır. Koordinatör öğrencinin kartına her türlü belgeyi
+  (ör. yönetim kurulu yazısı) yükleyebilir.
+- Koordinatör öğrenci kartına öğrencinin görmediği notlar ekler; öğrenci
+  bilgilerini (ad, e-posta, program, kabul dönemi) gerekçeyle düzeltir.
 
-**Bölüm başkanı:** Öğrenci kayıtlarını ve işlem geçmişini incelemek için sistemi kullanır. Kayıtları değiştirmeden görüntüleme yetkisine sahip olacak şekilde tasarlanmıştır.
+**Hesaplar ve parolalar**
+- Hesapları koordinatör açar; öğrenci kendi kaydını oluşturamaz.
+- Koordinatörün verdiği geçici parolayla ilk girişte kullanıcı kendi
+  parolasını belirlemeden sisteme devam edemez. Herkes "Parolam" menüsünden
+  parolasını değiştirebilir. Parolasını unutan öğrenciye koordinatör yeni
+  geçici parola verir (parola işlem kaydına yazılmaz).
+- Koordinatör öğrenciden ek belge isteyebilir; öğrenci yükleyince istek
+  kapanır; isteğin durumu (bekliyor, yüklendi, onaylandı, reddedildi) iki
+  tarafta da görünür. Dönem sonu transkripti yüklenmeden not bildirimi
+  gönderilemez; eksikse kural kontrolü de uyarır.
+- Dosya kontrolü: en fazla 5 MB, yalnızca PDF/PNG/JPG, dosya imzası kontrolü,
+  betik ve PDF içi zararlı yapı (JavaScript, gömülü dosya vb.) taraması.
+- Mesajlar kalıcıdır, ek alabilir; yeni mesaj sayısı menüde görünür. E-posta
+  ayarları girilirse yeni mesaj ve belge isteği e-postayla da bildirilir.
 
-## Uygulamadaki Özellikler
+**Kararlar ve formlar**
+- Mezuniyet (ÇAP), sertifika (YDP), kayıt silme ve kendi isteğiyle ayrılma
+  kararları; karar sayısı, gerekçe ve o anki kural kontrolüyle birlikte
+  saklanır.
+- Yazdırılabilir karar çıktısı ve protokol ders formu (FORM01 tarzı)
+  tarayıcıdan PDF olarak kaydedilebilir.
 
-Projenin şu ana kadar geliştirdiğim bölümlerinde şu özellikler bulunuyor:
+## Bilgisayarda kurulum (Windows)
 
-- Öğrenci bilgilerinin eklenmesi ve yönetilmesi
-- Ders kataloğu ve öğrencilerin ders kayıtlarının takip edilmesi
-- Ders ve not kayıtlarının onay süreçleri
-- GANO bilgilerinin kaydedilmesi
-- Geçmiş dönem ders kayıtlarının tutulması
-- Öğrencilerin belge yükleyebilmesi ve belgelerin indirilebilmesi
-- Belgelerin eski sürümlerinin korunması
-- Öğrenci ve koordinatör arasında mesajlaşma
-- Mesajlara PDF veya görsel eklenebilmesi
-- Okunmamış mesaj sayısının gösterilmesi
-- Tamamlanan ve kalan derslerin, kredi ve AKTS bilgilerinin görüntülenmesi
-- Akademik kural sürümlerinin yönetim panelinden oluşturulması
-- Önemli işlemlerin geçmiş kaydının tutulması
+Gerekenler: Python 3.12 veya üstü. Proje klasöründe bir `.env` dosyası
+olmalı ve en az şu satırları içermeli (anahtar rastgele, uzun bir metin olabilir):
 
-## Akademik İlerleme
-
-Akademik ilerleme ekranında öğrencinin zorunlu dersleri, ders denemeleri, tamamladığı dersler ve kalan kredi/AKTS miktarları gösterilir.
-
-Aynı ders birden fazla kez alınmışsa denemeler ayrı ayrı görüntülenebilir. Hesaplamalarda koordinatör tarafından onaylanmış kayıtlar dikkate alınır.
-
-Yönergelerdeki tüm kuralların otomatik hesaplamalara uygulanması ise geliştirmeye ve test edilmeye devam eden konulardan biridir.
-
-## Kurulum
-
-Projeyi kendi bilgisayarında çalıştırmak için Python ve gerekli bağımlılıkların yüklü olması gerekir.
-
-Önce GitHub deposunu indir:
-
-```bash
-git clone https://github.com/ayseceydall/cap-ydp_otomasyon
-cd cap_ydp_otomasyon
 ```
-
-Ardından sanal ortam oluşturup etkinleştir:
+DJANGO_SECRET_KEY=buraya-uzun-rastgele-bir-metin
+DEBUG=True
+```
 
 ```powershell
+cd cap_ydp
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-```
-
-Gerekli kütüphaneleri yükle:
-
-```bash
 pip install -r requirements.txt
-```
-
-Ortam değişkenlerini ve veritabanı bağlantısını ayarladıktan sonra migration işlemlerini çalıştır:
-
-```bash
 python manage.py migrate
-```
-
-Son olarak uygulamayı başlat:
-
-```bash
+python manage.py test
 python manage.py runserver
 ```
 
-Uygulama varsayılan olarak `http://127.0.0.1:8000/` adresinde açılır.
+Uygulama `http://127.0.0.1:8000/` adresinde açılır. `.env` dosyasında
+`DATABASE_URL` yoksa yerel `db.sqlite3` kullanılır.
 
-## Test ve Güvenlik
+### Sunum ve test hesapları
 
-Geliştirme sırasında gerçek öğrenci bilgileri yerine sentetik test verileri kullandım.
+Aşağıdaki komut yalnızca **sentetik** verilerle örnek hesaplar, protokol,
+ders geçmişi ve kural kontrolleri oluşturur. Tekrar çalıştırmak güvenlidir
+(var olanları çoğaltmaz).
 
-Öğrenci, koordinatör ve bölüm başkanı hesaplarıyla temel erişim kontrollerini yaptım. Başka bir öğrenciye ait özel belgeye erişmeye çalışıldığında erişimin engellendiğini de test ettim.
+```powershell
+$env:SUNUM_PAROLASI = "Buraya-guclu-bir-parola-yazin-2026"
+python manage.py sunum_verisi
+```
 
-Belge yükleme ve indirme, mesajlaşma, mesaj ekleri ve akademik ilerleme ekranı canlı ortamda denendi. Bunun yanında, kapsamlı güvenlik testleri ve akademik yönerge kurallarının tamamının otomatik uygulanması üzerinde geliştirme yapılması gerekiyor.
+| Kullanıcı adı | Rol | Örnek durum |
+|---|---|---|
+| `demo_koordinator` | Koordinatör | Tüm yönetim ekranları |
+| `demo_baskan` | Bölüm başkanı | İzleme paneli, işlem kayıtları |
+| `demo_ogrenci` | Öğrenci (ÇAP) | Kural kontrolü: Uygun, bir muafiyet |
+| `demo_yandal` | Öğrenci (YDP) | Kural kontrolü: Uyarı (ders almadığı dönem) |
+| `demo_riskli` | Öğrenci (ÇAP) | Kural kontrolü: Kritik (GANO iki kez sınır altı) |
 
-## Projenin Mevcut Durumu
+Tüm hesapların parolası `SUNUM_PAROLASI` değeridir. Değer verilmezse komut
+rastgele güçlü bir parola üretip ekrana yazar. Parolalar depoya yazılmaz;
+hocaya ayrıca iletilir.
 
-Projenin temel özelliklerini geliştirerek canlı ortamda çalışır hâle getirdim. Öğrenci yönetimi, belge işlemleri, mesajlaşma ve akademik ilerleme gibi bölümlerin önemli bir kısmını test ettim.
+### Canlı ortam (Render)
 
-Bazı ayrıntılı akademik ve idari işlemlerin geliştirilmesi ve doğrulanması devam ediyor. Bu nedenle proje şu an temel işlevleri çalışan, geliştirilmeye açık bir uygulama durumunda.
+Ortam değişkenleri: `DJANGO_SECRET_KEY`, `DEBUG=False`, `DATABASE_URL`, `ALLOWED_HOSTS`,
+Supabase depolama için `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`,
+`AWS_STORAGE_BUCKET_NAME`, `AWS_S3_ENDPOINT_URL`, `AWS_S3_REGION_NAME`; e-posta bildirimi istenirse `EMAIL_HOST`,
+`EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`. Her yayında `python manage.py migrate` çalıştırılmalıdır.
 
+## Testler
 
+```powershell
+python manage.py test
+```
+
+55 otomatik test; kural motoru, sürümleme, yetkiler (her rol için tüm
+adreslerin taranması), oturum kilitleme, CSRF, parola kuralları, dosya
+yükleme güvenliği, CSV aktarımı, düzeltme/iptal ve işlem kayıtlarını kapsar.
+Ayrıntı: [docs/TASARIM.md](docs/TASARIM.md).
+
+## Veri gizliliği
+
+Geliştirme ve testlerde yalnızca sentetik veri kullanıldı. Gerçek öğrenci
+bilgileri, belgeler, parolalar ve gizli anahtarlar depoya eklenmemelidir.

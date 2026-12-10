@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Belge{% endblock %} - Selçuk Üniversitesi</title>
+    <style>
+        @page { size: A4; margin: 18mm 16mm; }
+        body { font-family: "Times New Roman", Georgia, serif; color: #111; font-size: 12pt; line-height: 1.45; margin: 0; background: #e9edf5; }
+        .sheet { background: #fff; max-width: 190mm; margin: 24px auto; padding: 16mm; box-shadow: 0 2px 12px #0002; }
+        header { text-align: center; border-bottom: 3px solid #0b2a5b; padding-bottom: 8px; margin-bottom: 14px; }
+        header .uni { font-weight: bold; font-size: 14pt; color: #0b2a5b; letter-spacing: .5px; }
+        header .doc { font-weight: bold; font-size: 13pt; margin-top: 4px; }
+        header .bar { height: 4px; background: #f2b705; margin-top: 8px; }
+        table { width: 100%; border-collapse: collapse; margin: 8px 0 14px; font-size: 11pt; }
+        th, td { border: 1px solid #555; padding: 4px 6px; text-align: left; vertical-align: top; }
+        th { background: #eef2f9; }
+        .signs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 28px; text-align: center; }
+        .signs div { border-top: 1px solid #333; padding-top: 4px; min-height: 60px; }
+        .muted { color: #555; font-size: 10pt; }
+        .toolbar { max-width: 190mm; margin: 16px auto 0; display: flex; gap: 10px; }
+        .toolbar button, .toolbar a { font: 600 14px "Segoe UI", Arial, sans-serif; padding: 9px 14px; border-radius: 8px; border: 0; background: #0b2a5b; color: #fff; text-decoration: none; cursor: pointer; }
+        .toolbar a { background: #fff; color: #0b2a5b; border: 1px solid #0b2a5b; }
+        @media print { body { background: #fff; } .sheet { box-shadow: none; margin: 0; max-width: none; padding: 0; } .toolbar { display: none; } }
+    </style>
+</head>
+<body>
+    <div class="toolbar">
+        <button type="button" onclick="window.print()">Yazdır / PDF olarak kaydet</button>
+        {% block back %}{% endblock %}
+    </div>
+    <div class="sheet">
+        <header>
+            <div class="uni">T.C. SELÇUK ÜNİVERSİTESİ</div>
+            <div class="doc">{% block doc_title %}{% endblock %}</div>
+            <div class="bar"></div>
+        </header>
+        {% block body %}{% endblock %}
+        <p class="muted">Bu belge ÇAP/YDP Öğrenci Takip Sistemi tarafından {% now "d.m.Y H:i" %} tarihinde üretilmiştir.</p>
+    </div>
+</body>
+</html>

@@ -1,21 +1,25 @@
+from accounts.permissions import CHAIR, COORDINATOR, STUDENT, role_required
 from pathlib import Path
 
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.http import FileResponse, Http404
+from django.db.models import Q
 from django.shortcuts import render, redirect, get_object_or_404
+from django.urls import reverse
 from django.views.decorators.http import require_GET
 
 from students.models import StudentProfile
-from .forms import StudentDocumentUploadForm  # type: ignore[reportMissingImports]
-from .models import StudentDocument
+from accounts.notifications import notify
+
+from .forms import DocumentRequestForm, StudentDocumentUploadForm
+from .models import DocumentRequest, StudentDocument
 from auditlog.services import log_action
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 
-@login_required(login_url="/giris/")
+@role_required(STUDENT, COORDINATOR, CHAIR)
 def document_list(request):
 
     if request.user.role == "student":
@@ -41,19 +45,34 @@ def document_list(request):
         "reviewed_by",
     ).order_by("-created_at")
 
+    open_requests = DocumentRequest.objects.none()
+    all_requests = DocumentRequest.objects.none()
+
+    if request.user.role == "student":
+        all_requests = DocumentRequest.objects.filter(
+            student__user=request.user,
+        ).select_related("academic_term", "fulfilled_document")
+        open_requests = [
+            req for req in all_requests
+            if req.status == DocumentRequest.Status.OPEN
+            or req.display_status.startswith("Reddedildi")
+        ]
+
     return render(
         request,
         "documents/document_list.html",
-        {"documents": documents},
+        {
+            "documents": documents,
+            "open_requests": open_requests,
+            "all_requests": all_requests,
+        },
     )
 
 
 
 
-@login_required(login_url="/giris/")
+@role_required(STUDENT)
 def document_upload(request):
-    if request.user.role != "student":
-        raise PermissionDenied
 
     student = get_object_or_404(
         StudentProfile,
@@ -91,6 +110,28 @@ def document_upload(request):
                 document.version = 1
 
             document.save()
+
+            fulfilled = DocumentRequest.objects.filter(
+                student=student,
+                document_type=document.document_type,
+            ).filter(
+                Q(status=DocumentRequest.Status.OPEN)
+                | Q(
+                    status=DocumentRequest.Status.FULFILLED,
+                    fulfilled_document__status=StudentDocument.Status.REJECTED,
+                )
+            )
+
+            if document.academic_term_id:
+                fulfilled = fulfilled.filter(
+                    Q(academic_term=document.academic_term)
+                    | Q(academic_term__isnull=True)
+                )
+
+            fulfilled.update(
+                status=DocumentRequest.Status.FULFILLED,
+                fulfilled_document=document,
+            )
 
             log_action(
                 actor=request.user,
@@ -137,7 +178,7 @@ def document_upload(request):
 
 
 
-@login_required(login_url="/giris/")
+@role_required(STUDENT, COORDINATOR, CHAIR)
 @require_GET
 def document_download(request, pk):
 
@@ -171,10 +212,8 @@ def document_download(request, pk):
 
 
 
-@login_required(login_url="/giris/")
+@role_required(COORDINATOR)
 def coordinator_document_list(request):
-    if request.user.role != "coordinator":
-        raise PermissionDenied
 
     documents = (
         StudentDocument.objects
@@ -190,11 +229,9 @@ def coordinator_document_list(request):
     )
 
 
-@login_required(login_url="/giris/")
+@role_required(COORDINATOR)
 @require_POST
 def decide_document(request, pk):
-    if request.user.role != "coordinator":
-        raise PermissionDenied
 
     document = get_object_or_404(
         StudentDocument,
@@ -272,3 +309,138 @@ def decide_document(request, pk):
     )
 
     return redirect("coordinator_document_list")
+
+
+
+@role_required(COORDINATOR)
+def document_request_create(request, student_pk):
+    student = get_object_or_404(
+        StudentProfile.objects.select_related("user"),
+        pk=student_pk,
+    )
+    form = DocumentRequestForm(request.POST or None)
+
+    if request.method == "POST" and form.is_valid():
+        doc_request = form.save(commit=False)
+        doc_request.student = student
+        doc_request.requested_by = request.user
+        doc_request.save()
+
+        log_action(
+            actor=request.user,
+            action="CREATE",
+            instance=doc_request,
+            summary=f"{student.student_no} öğrencisinden belge istendi.",
+            new_values={
+                "document_type": doc_request.document_type,
+                "academic_term": (
+                    str(doc_request.academic_term)
+                    if doc_request.academic_term
+                    else None
+                ),
+                "due_date": (
+                    doc_request.due_date.isoformat()
+                    if doc_request.due_date
+                    else None
+                ),
+            },
+            reason=doc_request.note,
+            request=request,
+        )
+        notify(
+            student.user,
+            "Yeni belge isteği",
+            f"Koordinatör sizden '{doc_request.get_document_type_display()}' "
+            "belgesini yüklemenizi istedi.",
+        )
+        messages.success(request, "Belge isteği öğrenciye iletildi.")
+        return redirect("student_overview", pk=student.pk)
+
+    return render(
+        request,
+        "academics/simple_form.html",
+        {
+            "form": form,
+            "title": f"{student} öğrencisinden belge iste",
+            "description": (
+                "Öğrenci isteği Belgelerim sayfasında görür. İstenen türde "
+                "belge yüklediğinde istek otomatik olarak kapanır."
+            ),
+            "back_url": reverse("student_overview", args=[student.pk]),
+            "submit_label": "İsteği gönder",
+        },
+    )
+
+
+@role_required(COORDINATOR)
+def coordinator_document_upload(request, student_pk):
+    """Koordinatör öğrenci kartına her türlü belgeyi yükleyebilir
+    (ör. yönetim kurulu yazısı). Koordinatörün yüklediği belge onaylı
+    olarak kaydedilir; aynı tür ve dönemdeki eski sürüm arşivde kalır."""
+    student = get_object_or_404(
+        StudentProfile.objects.select_related("user"),
+        pk=student_pk,
+    )
+    form = StudentDocumentUploadForm(
+        request.POST or None,
+        request.FILES or None,
+    )
+
+    if request.method == "POST" and form.is_valid():
+        document = form.save(commit=False)
+        document.student = student
+        document.uploaded_by = request.user
+        document.status = StudentDocument.Status.APPROVED
+        document.reviewed_by = request.user
+        document.reviewed_at = timezone.now()
+
+        previous_document = (
+            StudentDocument.objects.filter(
+                student=student,
+                document_type=document.document_type,
+                academic_term=document.academic_term,
+            )
+            .order_by("-version", "-created_at")
+            .first()
+        )
+        document.previous_version = previous_document
+        document.version = previous_document.version + 1 if previous_document else 1
+        document.save()
+
+        log_action(
+            actor=request.user,
+            action="UPLOAD",
+            instance=document,
+            summary=f"Koordinatör {student.student_no} kartına belge yükledi.",
+            new_values={
+                "document_type": document.document_type,
+                "academic_term": (
+                    str(document.academic_term) if document.academic_term else None
+                ),
+                "version": document.version,
+                "status": document.status,
+            },
+            request=request,
+        )
+        messages.success(request, "Belge öğrencinin arşivine eklendi.")
+        return redirect(
+            reverse("student_overview", args=[student.pk]) + "#arsiv"
+        )
+
+    return render(
+        request,
+        "academics/simple_form.html",
+        {
+            "form": form,
+            "title": f"{student} kartına belge yükle",
+            "description": (
+                "Yönetim kurulu yazısı gibi resmî belgeleri öğrencinin "
+                "arşivine ekleyebilirsin. Yüklediğin belge onaylı sayılır. "
+                "Aynı türde ve dönemde eski bir belge varsa silinmez, "
+                "önceki sürüm olarak arşivde kalır. PDF, PNG veya JPG; en fazla 5 MB."
+            ),
+            "back_url": reverse("student_overview", args=[student.pk]),
+            "submit_label": "Yükle",
+            "multipart": True,
+        },
+    )

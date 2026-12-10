@@ -1,0 +1,32 @@
+{% extends "students/base.html" %}
+
+{% block title %}Akademik dönemler{% endblock %}
+
+{% block content %}
+<h1>Akademik dönemler</h1>
+
+<p>Kural kontrolleri, dönem bitiş tarihlerine ve aktif döneme göre "tamamlanmış dönem" hesaplar.</p>
+
+{% if user.role == "coordinator" %}
+    <p><a class="button" href="{% url 'term_create' %}">Dönem ekle</a></p>
+{% endif %}
+
+<div class="table-wrap">
+<table>
+    <thead><tr><th>Dönem</th><th>Başlangıç</th><th>Bitiş</th><th>Aktif</th>{% if user.role == "coordinator" %}<th></th>{% endif %}</tr></thead>
+    <tbody>
+        {% for term in terms %}
+            <tr>
+                <td>{{ term }}</td>
+                <td>{{ term.starts_on|date:"d.m.Y"|default:"-" }}</td>
+                <td>{{ term.ends_on|date:"d.m.Y"|default:"-" }}</td>
+                <td>{% if term.is_current %}<span class="level level-INFO">Aktif dönem</span>{% endif %}</td>
+                {% if user.role == "coordinator" %}<td><a href="{% url 'term_edit' term.pk %}">Düzenle</a></td>{% endif %}
+            </tr>
+        {% empty %}
+            <tr><td colspan="5" class="empty">Henüz dönem tanımlanmamış.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endblock %}

@@ -1,74 +1,94 @@
 {% extends "students/base.html" %}
 
-{% block title %}Belge Arşivim{% endblock %}
+{% block title %}{% if user.role == "student" %}Belgelerim{% else %}Belge arşivi{% endif %}{% endblock %}
 
 {% block content %}
-    <h1>Belge Arşivi</h1>
+<h1>{% if user.role == "student" %}Belgelerim{% else %}Belge arşivi{% endif %}</h1>
 
-    {% if user.role == "student" %}
-        <p>
-            <a class="button" href="{% url 'document_upload' %}">
-                + Belge yükle
-            </a>
-        </p>
+{% if user.role == "student" %}
+    {% if open_requests %}
+        <div class="notice notice-warning">
+            <strong>Koordinatörün senden istediği belgeler</strong>
+            <ul>
+                {% for req in open_requests %}
+                    <li>
+                        {{ req.get_document_type_display }}{% if req.academic_term %} ({{ req.academic_term }}){% endif %}:
+                        {{ req.note }}
+                        {% if req.due_date %}&ndash; son tarih {{ req.due_date|date:"d.m.Y" }}{% endif %}
+                        {% if req.status == "FULFILLED" %}<strong>(yüklediğin belge reddedildi, yeniden yükle)</strong>{% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+            İstenen türde belge yüklediğinde istek otomatik olarak kapanır.
+        </div>
     {% endif %}
 
-    <table>
-        <thead>
-            <tr>
-                <th>Belge türü</th>
-                <th>Başlık</th>
-                <th>Dönem</th>
-                <th>Sürüm</th>
-                <th>Durum</th>
-                <th>Yüklenme tarihi</th>
-                <th>Dosya</th>
-            </tr>
-        </thead>
-
-        <tbody>
-            {% for document in documents %}
-                <tr>
-                    <td>{{ document.get_document_type_display }}</td>
-                    <td>{{ document.title }}</td>
-                    <td>
-                        {{ document.academic_term|default_if_none:"—" }}
-                    </td>
-                    <td>{{ document.version }}</td>
-                    <td>{{ document.get_status_display }}</td>
-                    <td>{{ document.created_at|date:"d.m.Y H:i" }}</td>
-
-
-<p>
-    <strong>Belge sürümü:</strong>
-    {{ document.version }}
-</p>
-
-{% if document.previous_version %}
     <p>
-        <strong>Önceki sürüm:</strong>
-        <a href="{% url 'document_download' document.previous_version.pk %}">
-            Sürüm {{ document.previous_version.version }} dosyasını indir
-        </a>
+        Her dönem sonunda ÇAP/YDP transkriptini yüklemen gerekir; not
+        bildirimi transkript olmadan gönderilemez. Aynı belgeyi yeniden
+        yüklersen yeni sürüm oluşur, eski sürüm arşivde kalır.
     </p>
-{% else %}
-    <p>Bu belgenin önceki sürümü yok.</p>
+    <p><a class="button" href="{% url 'document_upload' %}">Belge yükle</a></p>
+
+    {% if all_requests %}
+        <h2>Belge isteklerim</h2>
+        <div class="table-wrap">
+        <table>
+            <thead><tr><th>Tarih</th><th>İstenen belge</th><th>Açıklama</th><th>Durum</th></tr></thead>
+            <tbody>
+                {% for req in all_requests %}
+                    <tr>
+                        <td>{{ req.created_at|date:"d.m.Y" }}</td>
+                        <td>{{ req.get_document_type_display }}{% if req.academic_term %}<br><small>{{ req.academic_term }}</small>{% endif %}</td>
+                        <td>{{ req.note }}</td>
+                        <td>{{ req.display_status }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+        <h2>Yüklediğim belgeler</h2>
+    {% endif %}
 {% endif %}
 
-
-
-
-                    <td>
-                        <a href="{% url 'document_download' document.pk %}">
-                            İndir
-                        </a>
-                    </td>
-                </tr>
-            {% empty %}
-                <tr>
-                    <td colspan="7">Henüz belge bulunmuyor.</td>
-                </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+<div class="table-wrap">
+<table>
+    <thead>
+        <tr>
+            {% if user.role != "student" %}<th>Öğrenci</th>{% endif %}
+            <th>Belge türü</th>
+            <th>Başlık</th>
+            <th>Dönem</th>
+            <th>Sürüm</th>
+            <th>Durum</th>
+            <th>Yüklenme tarihi</th>
+            <th>Dosya</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for document in documents %}
+            <tr>
+                {% if user.role != "student" %}<td>{{ document.student.student_no }}</td>{% endif %}
+                <td>{{ document.get_document_type_display }}</td>
+                <td>{{ document.title }}</td>
+                <td>{{ document.academic_term|default_if_none:"-" }}</td>
+                <td>
+                    {{ document.version }}
+                    {% if document.previous_version %}
+                        <br><small><a href="{% url 'document_download' document.previous_version.pk %}">Önceki sürüm ({{ document.previous_version.version }})</a></small>
+                    {% endif %}
+                </td>
+                <td>
+                    {{ document.get_status_display }}
+                    {% if document.rejection_reason %}<br><small>Gerekçe: {{ document.rejection_reason }}</small>{% endif %}
+                </td>
+                <td>{{ document.created_at|date:"d.m.Y H:i" }}</td>
+                <td><a href="{% url 'document_download' document.pk %}">İndir</a></td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="8" class="empty">Henüz belge yok.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
 {% endblock %}

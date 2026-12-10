@@ -1,0 +1,71 @@
+{% extends "students/print_base.html" %}
+
+{% block title %}Ders protokol formu - {{ student.student_no }}{% endblock %}
+
+{% block back %}
+    {% if user.role == "student" %}
+        <a href="{% url 'my_profile' %}">Geri dön</a>
+    {% else %}
+        <a href="{% url 'student_overview' student.pk %}">Geri dön</a>
+    {% endif %}
+{% endblock %}
+
+{% block doc_title %}
+    {% if student.program_type == "CAP" %}ÇİFT ANA DAL KABUL ve DERS PROTOKOL FORMU{% else %}YAN DAL KABUL ve DERS FORMU{% endif %}
+{% endblock %}
+
+{% block body %}
+<table>
+    <tr><th style="width:30%">Öğrenci no</th><td>{{ student.student_no }}</td></tr>
+    <tr><th>Adı soyadı</th><td>{{ student.user.get_full_name|default:student.user.username }}</td></tr>
+    <tr><th>Kabul dönemi</th><td>{{ student.acceptance_academic_year }} {{ student.get_acceptance_term_display }}</td></tr>
+    {% if student.protocol %}
+        <tr><th>Ana dal</th><td>{{ student.protocol.main_department }}</td></tr>
+        <tr><th>{{ student.get_program_type_display }}</th><td>{{ student.protocol.program_department }}</td></tr>
+        <tr><th>Protokol</th><td>{{ student.protocol.code }} ({{ student.protocol.version_label }})</td></tr>
+    {% endif %}
+</table>
+
+<strong>Öğrencinin programda alacağı dersler</strong>
+<table>
+    <thead><tr><th>Ders kodu</th><th>Ders adı</th><th>AKTS</th><th>Durum</th></tr></thead>
+    <tbody>
+        {% for row in progress.progress_rows %}
+            <tr>
+                <td>{{ row.required_course.course.course_code|default:"" }}</td>
+                <td>{% if row.required_course.course %}{{ row.required_course.course.course_name }}{% if row.required_course.slot_label %} <span class="muted">({{ row.required_course.slot_label }})</span>{% endif %}{% else %}{{ row.required_course.slot_label }}{% endif %}</td>
+                <td>{{ row.required_course.ects|floatformat:"-2" }}</td>
+                <td>{% if row.completed %}{{ row.completion_attempt.get_academic_status_display }}{% else %}-{% endif %}</td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="4">Ders listesi tanımlanmamış.</td></tr>
+        {% endfor %}
+        <tr><th colspan="2">Toplam</th><th>{{ progress.total_ects|floatformat:"-2" }}</th><th>Tamamlanan: {{ progress.completed_ects|floatformat:"-2" }}</th></tr>
+    </tbody>
+</table>
+
+{% if exemptions %}
+    <strong>Uygulanan dipnot muafiyetleri</strong>
+    <table>
+        <thead><tr><th>Dipnot</th><th>Ana dalda alınan ders</th><th>Muaf sayılan ders</th></tr></thead>
+        <tbody>
+            {% for record in exemptions %}
+                <tr>
+                    <td>{{ record.exemption.footnote_no }}</td>
+                    <td>{{ record.exemption.source_course_code }} {{ record.exemption.source_course_name }}</td>
+                    <td>{{ record.exemption.exempted_course }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% endif %}
+
+<div class="signs">
+    <div>Öğrenci</div>
+    <div>Ana Dal Danışmanı</div>
+    <div>Ana Dal Bölüm Başkanı</div>
+    <div>{% if student.program_type == "CAP" %}Çift Ana Dal{% else %}Yan Dal{% endif %} Koordinatörü</div>
+    <div>{% if student.program_type == "CAP" %}Çift Ana Dal{% else %}Yan Dal{% endif %} Bölüm Başkanı</div>
+    <div>Tarih: {{ today|date:"d.m.Y" }}</div>
+</div>
+{% endblock %}

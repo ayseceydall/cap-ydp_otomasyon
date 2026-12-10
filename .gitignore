@@ -1,4 +1,5 @@
 .venv/
+venv/
 __pycache__/
 *.py[cod]
 
@@ -13,3 +14,6 @@ media/
 staticfiles/
 
 .pytest_cache/
+*.zip
+cap_ydp_yedek_*/
+*.pyc

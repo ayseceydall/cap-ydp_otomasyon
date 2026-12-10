@@ -31,6 +31,7 @@ class AuditLog(models.Model):
         REJECT = "REJECT", "Reddetme"
         CANCEL = "CANCEL", "İptal"
         UPLOAD = "UPLOAD", "Belge yükleme"
+        CHECK = "CHECK", "Kural kontrolü"
 
     actor = models.ForeignKey(
         settings.AUTH_USER_MODEL,

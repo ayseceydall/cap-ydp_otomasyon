@@ -1,16 +1,16 @@
 
 {% extends "students/base.html" %}
 
-{% block title %}Gönderilen Mesajlar{% endblock %}
+{% block title %}Gönderilen mesajlar{% endblock %}
 
 {% block content %}
-<h1>Gönderilen Mesajlar</h1>
+<h1>Gönderilen mesajlar</h1>
 
 <p>
     <a class="button" href="{% url 'message_compose' %}">
-        + Yeni Mesaj
+        Yeni mesaj
     </a>
-    <a href="{% url 'message_inbox' %}">Gelen Kutusu</a>
+    <a href="{% url 'message_inbox' %}">Gelen kutusu</a>
 </p>
 
 {% if messages_list %}

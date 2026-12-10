@@ -1,0 +1,38 @@
+{% extends "students/base.html" %}
+
+{% block title %}Ders protokolleri{% endblock %}
+
+{% block content %}
+<h1>Ders protokolleri</h1>
+
+<p>
+    Protokol; öğrencinin çift ana dal veya yan dal programında alması gereken
+    dersleri, seçmeli yuvaları ve dipnot muafiyetlerini içerir. Protokol
+    değişirse yeni sürüm olarak yeni protokol oluşturulur.
+</p>
+
+{% if user.role == "coordinator" %}
+    <p><a class="button" href="{% url 'protocol_create' %}">Yeni protokol</a></p>
+{% endif %}
+
+<div class="table-wrap">
+<table>
+    <thead><tr><th>Kod</th><th>Program</th><th>Ana dal → program</th><th>Sürüm</th><th>Satır</th><th>Öğrenci</th><th>Durum</th></tr></thead>
+    <tbody>
+        {% for protocol in protocols %}
+            <tr>
+                <td><a href="{% url 'protocol_detail' protocol.pk %}">{{ protocol.code }}</a></td>
+                <td>{{ protocol.get_program_type_display }}</td>
+                <td>{{ protocol.main_department }} → {{ protocol.program_department }}</td>
+                <td>{{ protocol.version_label }}</td>
+                <td>{{ protocol.items.all|length }}</td>
+                <td>{{ protocol.students.all|length }}</td>
+                <td>{% if protocol.is_active %}Kullanımda{% else %}<span class="muted">Eski sürüm</span>{% endif %}</td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="7" class="empty">Henüz protokol yok.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endblock %}

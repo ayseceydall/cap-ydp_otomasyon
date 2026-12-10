@@ -1,0 +1,62 @@
+{% extends "students/base.html" %}
+
+{% block title %}Kural kontrolü{% endblock %}
+
+{% block content %}
+{% if user.role == "student" %}
+    <p><a href="{% url 'my_profile' %}">&larr; Öğrenci panelim</a></p>
+{% else %}
+    <p><a href="{% url 'student_overview' run.student.pk %}">&larr; {{ run.student }}</a></p>
+{% endif %}
+
+<h1>Kural kontrolü</h1>
+
+<p>
+    Öğrenci: <strong>{{ run.student }}</strong><br>
+    Kontrol tarihi: {{ run.as_of|date:"d.m.Y" }}
+    (kaydedilme: {{ run.created_at|date:"d.m.Y H:i" }})<br>
+    Kullanılan kural sürümü:
+    {% if user.role == "student" %}
+        <strong>{{ run.rule_version.version_code }}</strong>
+    {% else %}
+        <a href="{% url 'rule_version_detail' run.rule_version.pk %}">
+            <strong>{{ run.rule_version.version_code }}</strong>
+        </a>
+    {% endif %}<br>
+    Genel sonuç:
+    <span class="level level-{{ run.overall_level }}">{{ run.get_overall_level_display }}</span>
+</p>
+
+<p>
+    <small>
+        Bu sonuçlar kontrol anındaki kural değerleriyle saklanmıştır. Kural
+        sürümü sonradan değişse bile bu kayıt değişmez. Sistem yalnızca uyarır;
+        kararı koordinatör verir.
+    </small>
+</p>
+
+<table>
+    <thead>
+        <tr>
+            <th>Kural</th>
+            <th>Yönerge maddesi</th>
+            <th>Kural değeri</th>
+            <th>Öğrencinin durumu</th>
+            <th>Sonuç</th>
+            <th>Açıklama</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for result in results %}
+            <tr>
+                <td>{{ result.rule_label }}</td>
+                <td>{{ result.article|default:"-" }}</td>
+                <td>{{ result.rule_value|default:"-" }}</td>
+                <td>{{ result.observed_value|default:"-" }}</td>
+                <td><span class="level level-{{ result.level }}">{{ result.get_level_display }}</span></td>
+                <td>{{ result.message }}</td>
+            </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

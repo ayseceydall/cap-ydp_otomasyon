@@ -41,5 +41,16 @@
         </tbody>
     </table>
 
-   
+    <h2>Durumum ve uyarılar</h2>
+
+    {% if latest_run %}
+        <p>
+            Koordinatörün son kontrolü: {{ latest_run.created_at|date:"d.m.Y" }}
+            &ndash;
+            <span class="level level-{{ latest_run.overall_level }}">{{ latest_run.get_overall_level_display }}</span>
+            <a href="{% url 'rule_check_detail' latest_run.pk %}">Ayrıntıları gör</a>
+        </p>
+    {% else %}
+        <p>Henüz senin için bir yönerge kontrolü yapılmadı.</p>
+    {% endif %}
 {% endblock %}

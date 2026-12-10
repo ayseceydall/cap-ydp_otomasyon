@@ -1,16 +1,17 @@
 {% extends "students/base.html" %}
 
-{% block title %}Not Gönderimlerim{% endblock %}
+{% block title %}Not bildirimlerim{% endblock %}
 
 {% block content %}
-    <h1>Not Gönderimlerim</h1>
+    <h1>Not bildirimlerim</h1>
 
     <p>
         <a class="button" href="{% url 'grade_submission_create' %}">
-            + Not gir
+            Not bildir
         </a>
     </p>
 
+    <div class="table-wrap">
     <table>
         <thead>
             <tr>
@@ -44,7 +45,7 @@
                         {% if submission.approval_status == "REJECTED" %}
                             {{ submission.rejection_reason }}
                         {% else %}
-                            —
+                            -
                         {% endif %}
                     </td>
 
@@ -53,10 +54,11 @@
             {% empty %}
                 <tr>
                     <td colspan="6">
-                        Henüz not gönderimin bulunmuyor.
+                        Henüz not bildirimin yok.
                     </td>
                 </tr>
             {% endfor %}
         </tbody>
     </table>
+    </div>
 {% endblock %}

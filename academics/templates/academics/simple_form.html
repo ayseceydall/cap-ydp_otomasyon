@@ -1,0 +1,20 @@
+{% extends "students/base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+{% if back_url %}<p><a href="{{ back_url }}">&larr; Geri dön</a></p>{% endif %}
+
+<h1>{{ title }}</h1>
+
+{% if description %}<p>{{ description }}</p>{% endif %}
+
+<form method="post" class="form-card"{% if multipart %} enctype="multipart/form-data"{% endif %}>
+    {% csrf_token %}
+    {{ form.as_p }}
+    <p class="actions">
+        <button type="submit">{{ submit_label }}</button>
+        {% if back_url %}<a href="{{ back_url }}">Vazgeç</a>{% endif %}
+    </p>
+</form>
+{% endblock %}

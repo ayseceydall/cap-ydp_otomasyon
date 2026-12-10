@@ -1,0 +1,44 @@
+{% extends "students/base.html" %}
+
+{% block title %}Ders kataloğu{% endblock %}
+
+{% block content %}
+<h1>Ders kataloğu</h1>
+
+<p>Dersler silinmez; kullanılmayan dersler pasif yapılır. Her değişiklik gerekçesiyle işlem kaydına yazılır.</p>
+
+<div class="toolbar">
+    <form method="get" class="inline-form">
+        <input type="search" name="q" value="{{ query }}" placeholder="Ders kodu veya adı" aria-label="Ders ara">
+        <button type="submit">Ara</button>
+    </form>
+    {% if user.role == "coordinator" %}
+        <a class="button" href="{% url 'course_create' %}">Ders ekle</a>
+        <a class="button button-secondary" href="{% url 'course_request_list' %}">Öğrenci ders talepleri{% if pending_course_request_count %} ({{ pending_course_request_count }} bekliyor){% endif %}</a>
+    {% endif %}
+</div>
+
+<div class="table-wrap">
+<table>
+    <thead>
+        <tr><th>Kod</th><th>Ders adı</th><th>Kredi</th><th>AKTS</th><th>Durum</th>{% if user.role == "coordinator" %}<th></th>{% endif %}</tr>
+    </thead>
+    <tbody>
+        {% for course in courses %}
+            <tr>
+                <td>{{ course.course_code }}</td>
+                <td>{{ course.course_name }}</td>
+                <td>{{ course.credit|floatformat:"-2" }}</td>
+                <td>{{ course.ects|floatformat:"-2" }}</td>
+                <td>{% if course.is_active %}Aktif{% else %}<span class="muted">Pasif</span>{% endif %}</td>
+                {% if user.role == "coordinator" %}
+                    <td><a href="{% url 'course_edit' course.pk %}">Düzenle</a></td>
+                {% endif %}
+            </tr>
+        {% empty %}
+            <tr><td colspan="6" class="empty">Katalogda ders yok. Protokol aktarımı dersleri otomatik ekler.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endblock %}

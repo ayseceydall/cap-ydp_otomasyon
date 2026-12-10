@@ -1,139 +1,69 @@
-
 {% extends "students/base.html" %}
 
+{% block title %}Akademik ilerlemem{% endblock %}
+
 {% block content %}
-<h1>Akademik İlerlemem</h1>
+<h1>Akademik ilerlemem</h1>
 
-<p>
-    Bu sayfada zorunlu derslerini, tamamladığın dersleri ve kalan kredi/AKTS
-    miktarını görebilirsin.
-</p>
+<p>Protokolündeki dersleri, tamamladıklarını ve kalan kredi/AKTS miktarını burada görebilirsin. Hesaplamalarda yalnızca koordinatörün onayladığı kayıtlar dikkate alınır.</p>
 
-<div style="display: flex; flex-wrap: wrap; gap: 16px; margin: 20px 0;">
-    <div style="border: 1px solid #ddd; border-radius: 8px; padding: 16px;">
-        <h3>Toplam zorunlu ders</h3>
-        <p>{{ total_count }}</p>
-    </div>
-
-    <div style="border: 1px solid #ddd; border-radius: 8px; padding: 16px;">
-        <h3>Tamamlanan ders</h3>
-        <p>{{ completed_count }}</p>
-    </div>
-
-    <div style="border: 1px solid #ddd; border-radius: 8px; padding: 16px;">
-        <h3>Kalan ders</h3>
-        <p>{{ remaining_count }}</p>
-    </div>
+<div class="summary-grid">
+    <div class="stat"><span>Toplam ders</span><strong>{{ total_count }}</strong></div>
+    <div class="stat"><span>Tamamlanan</span><strong>{{ completed_count }}</strong></div>
+    <div class="stat"><span>Kalan</span><strong>{{ remaining_count }}</strong></div>
+    <div class="stat"><span>Tamamlanan AKTS</span><strong>{{ completed_ects|floatformat:"-2" }} / {{ total_ects|floatformat:"-2" }}</strong></div>
+    <div class="stat"><span>Kalan AKTS</span><strong>{{ remaining_ects|floatformat:"-2" }}</strong></div>
 </div>
 
-<h3>İlerleme oranı: %{{ progress_percent }}</h3>
-
+<p><strong>İlerleme: %{{ progress_percent }}</strong></p>
 <progress value="{{ progress_percent }}" max="100" aria-label="İlerleme oranı: %{{ progress_percent }}"></progress>
 
 <h2>Kredi ve AKTS durumu</h2>
 
-<table style="width: 100%; border-collapse: collapse;">
-    <thead>
-        <tr>
-            <th style="text-align: left; padding: 8px; border-bottom: 1px solid #ddd;">Bilgi</th>
-            <th style="text-align: left; padding: 8px; border-bottom: 1px solid #ddd;">Toplam</th>
-            <th style="text-align: left; padding: 8px; border-bottom: 1px solid #ddd;">Tamamlanan</th>
-            <th style="text-align: left; padding: 8px; border-bottom: 1px solid #ddd;">Kalan</th>
-        </tr>
-    </thead>
+<div class="table-wrap">
+<table>
+    <thead><tr><th>Bilgi</th><th>Toplam</th><th>Tamamlanan</th><th>Kalan</th></tr></thead>
     <tbody>
-        <tr>
-            <td style="padding: 8px;">Kredi</td>
-            <td style="padding: 8px;">{{ total_credit }}</td>
-            <td style="padding: 8px;">{{ completed_credit }}</td>
-            <td style="padding: 8px;">{{ remaining_credit }}</td>
-        </tr>
-        <tr>
-            <td style="padding: 8px;">AKTS</td>
-            <td style="padding: 8px;">{{ total_ects }}</td>
-            <td style="padding: 8px;">{{ completed_ects }}</td>
-            <td style="padding: 8px;">{{ remaining_ects }}</td>
-        </tr>
+        <tr><td>Kredi</td><td>{{ total_credit|floatformat:"-2" }}</td><td>{{ completed_credit|floatformat:"-2" }}</td><td>{{ remaining_credit|floatformat:"-2" }}</td></tr>
+        <tr><td>AKTS</td><td>{{ total_ects|floatformat:"-2" }}</td><td>{{ completed_ects|floatformat:"-2" }}</td><td>{{ remaining_ects|floatformat:"-2" }}</td></tr>
     </tbody>
 </table>
+</div>
 
-<h2>Zorunlu derslerim</h2>
+<h2>Ders listem</h2>
 
-{% if progress_rows %}
-    <div style="overflow-x: auto;">
-        <table style="width: 100%; border-collapse: collapse;">
-            <thead>
-                <tr>
-                    <th style="text-align: left; padding: 8px; border-bottom: 1px solid #ddd;">Ders kodu</th>
-                    <th style="text-align: left; padding: 8px; border-bottom: 1px solid #ddd;">Ders adı</th>
-                    <th style="text-align: left; padding: 8px; border-bottom: 1px solid #ddd;">Kredi</th>
-                    <th style="text-align: left; padding: 8px; border-bottom: 1px solid #ddd;">AKTS</th>
-                    <th style="text-align: left; padding: 8px; border-bottom: 1px solid #ddd;">Son durum</th>
-                    <th style="text-align: left; padding: 8px; border-bottom: 1px solid #ddd;">İlerleme</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for row in progress_rows %}
-                    <tr>
-                        <td style="padding: 8px; border-bottom: 1px solid #eee;">
-                            {{ row.required_course.course.course_code }}
-                        </td>
-                        <td style="padding: 8px; border-bottom: 1px solid #eee;">
-                            {{ row.required_course.course.course_name }}
-                        </td>
-                        <td style="padding: 8px; border-bottom: 1px solid #eee;">
-                            {{ row.required_course.course.credit }}
-                        </td>
-                        <td style="padding: 8px; border-bottom: 1px solid #eee;">
-                            {{ row.required_course.course.ects }}
-                        </td>
-                        
-<td style="padding: 8px; border-bottom: 1px solid #eee;">
-    {% if row.attempts %}
-        <ul>
-            {% for attempt in row.attempts %}
-                <li>
-                    <strong>{{ attempt.term }}</strong>
-                    — {{ attempt.get_academic_status_display }}
+<div class="table-wrap">
+<table>
+    <thead><tr><th>Ders</th><th>Kredi</th><th>AKTS</th><th>Denemeler</th><th>Durum</th></tr></thead>
+    <tbody>
+        {% for row in progress_rows %}
+            <tr>
+                <td>{{ row.required_course.display_name }}</td>
+                <td>{{ row.required_course.credit|floatformat:"-2" }}</td>
+                <td>{{ row.required_course.ects|floatformat:"-2" }}</td>
+                <td>
+                    {% for attempt in row.attempts %}
+                        <div>
+                            <strong>{{ attempt.term }}</strong>: {{ attempt.get_academic_status_display }}
+                            {% if attempt.grade != None %}(not {{ attempt.grade|floatformat:"-2" }}){% endif %}
+                            {% if attempt.is_historical %}<small>&ndash; geçmiş kayıt</small>{% endif %}
+                        </div>
+                    {% empty %}
+                        <span class="muted">Henüz kayıt yok</span>
+                    {% endfor %}
+                </td>
+                <td>
+                    {% if row.completed %}<span class="level level-OK">Tamamlandı</span>
+                    {% elif not row.required_course.course %}<span class="level level-INFO">Seçmeli ders belirlenmedi</span>
+                    {% else %}<span class="muted">Devam ediyor</span>{% endif %}
+                </td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="5" class="empty">Ders listen henüz tanımlanmamış. Koordinatörün protokolünü sisteme girmesi gerekiyor.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
 
-                    {% if attempt.grade != None %}
-                        — Not: {{ attempt.grade }}
-                    {% endif %}
-
-                    {% if attempt.passed_term %}
-                        — Geçtiği dönem: {{ attempt.passed_term }}
-                    {% endif %}
-
-                    {% if attempt.is_historical %}
-                        (Geçmiş kayıt)
-                    {% endif %}
-                </li>
-            {% endfor %}
-        </ul>
-    {% else %}
-        Henüz ders kaydı yok
-    {% endif %}
-</td>
-
-                        <td style="padding: 8px; border-bottom: 1px solid #eee;">
-                            {% if row.completed %}
-                                Tamamlandı
-                            {% else %}
-                                Devam ediyor / bekliyor
-                            {% endif %}
-                        </td>
-                    </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-{% else %}
-    <p>Henüz zorunlu ders listesi tanımlanmamış.</p>
-{% endif %}
-
-<p style="margin-top: 20px;">
-    Not: Bir ders, sistemde PASSED veya EXEMPT olarak işaretlenirse tamamlanmış sayılır.
-    Geçme notu ve GANO kuralları ayrıca uygulanmalıdır.
-</p>
-
+<p class="muted">Bir ders, koordinatör tarafından "Geçti" veya "Muaf" olarak onaylandığında tamamlanmış sayılır. Birden fazla kez alınan derslerin her denemesi ayrı gösterilir.</p>
 {% endblock %}

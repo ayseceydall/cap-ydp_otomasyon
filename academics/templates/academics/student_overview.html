@@ -1,0 +1,359 @@
+{% extends "students/base.html" %}
+
+{% block title %}{{ student }}{% endblock %}
+
+{% block content %}
+<p>
+    {% if user.role == "coordinator" %}
+        <a href="{% url 'student_list' %}">&larr; Öğrenciler</a>
+    {% else %}
+        <a href="{% url 'chair_dashboard' %}">&larr; İzleme paneli</a>
+    {% endif %}
+</p>
+
+<h1>{{ student.user.get_full_name|default:student.user.username }}</h1>
+
+<div class="summary-grid">
+    <div class="stat"><span>Öğrenci no</span><strong>{{ student.student_no }}</strong></div>
+    <div class="stat"><span>Program</span><strong>{{ student.get_program_type_display }}</strong></div>
+    <div class="stat"><span>Kabul</span><strong>{{ student.acceptance_academic_year }} {{ student.get_acceptance_term_display }}</strong></div>
+    <div class="stat"><span>Durum</span><strong>{{ student.get_status_display }}</strong></div>
+    <div class="stat"><span>Ana dal GANO</span><strong>{{ student.gano|default:"-" }}</strong></div>
+    <div class="stat"><span>Protokol</span><strong>{% if student.protocol %}{{ student.protocol.code }}{% else %}-{% endif %}</strong></div>
+</div>
+
+<nav class="section-nav" aria-label="Bölümler">
+    <a href="#uyarilar">Uyarılar</a>
+    <a href="#dersler">Ders listesi</a>
+    <a href="#kayitlar">Ders kayıtları</a>
+    <a href="#gano">GANO</a>
+    <a href="#arsiv">Belge arşivi</a>
+    <a href="#belgeler">Belge istekleri</a>
+    <a href="#notlar">Notlar</a>
+    <a href="#kararlar">Kararlar</a>
+</nav>
+
+{% if user.role != "student" %}
+<p class="actions">
+    <a class="button button-secondary" href="{% url 'protocol_form_print' student.pk %}">Protokol formunu yazdır</a>
+    {% if can_edit %}
+        <a class="button button-secondary" href="{% url 'student_edit' student.pk %}">Bilgileri düzelt</a>
+    {% endif %}
+    {% if can_edit and student.status == "ACTIVE" %}
+        <a class="button" href="{% url 'decision_create' student.pk %}">Karar gir</a>
+    {% endif %}
+</p>
+{% if can_edit %}
+    <form method="post" action="{% url 'student_password_reset' student.pk %}" class="actions">
+        {% csrf_token %}
+        <button type="submit" class="button-secondary">Öğrenciye geçici parola ver</button>
+        <small>Öğrenci parolasını unuttuysa kullan; ilk girişte kendi parolasını belirler.</small>
+    </form>
+{% endif %}
+{% endif %}
+
+<h2 id="uyarilar">Uyarılar</h2>
+
+{% if current_version %}
+    <p>Bugün geçerli kural sürümü: <strong>{{ current_version.version_code }}</strong></p>
+{% else %}
+    <p class="level level-WARNING">Bu program için bugün geçerli bir kural sürümü yok.</p>
+{% endif %}
+
+{% if can_edit %}
+    <form method="post" action="{% url 'rule_check_run' student.pk %}" class="actions">
+        {% csrf_token %}
+        <button type="submit">Kural kontrolünü şimdi çalıştır</button>
+        <a class="button button-secondary" href="{% url 'gpa_record_create' student.pk %}">Dönem sonu GANO gir</a>
+    </form>
+{% endif %}
+
+{% if latest_run %}
+    <p>
+        Son kontrol: {{ latest_run.created_at|date:"d.m.Y H:i" }},
+        {{ latest_run.rule_version.version_code }} sürümüyle.
+        <a href="{% url 'rule_check_detail' latest_run.pk %}">Ayrıntı</a>
+    </p>
+
+    <div class="table-wrap">
+    <table>
+        <thead><tr><th>Kural</th><th>Kural değeri</th><th>Durum</th><th>Sonuç</th><th>Açıklama</th></tr></thead>
+        <tbody>
+            {% for result in latest_results %}
+                <tr>
+                    <td>{{ result.rule_label }}<br><small>{{ result.article }}</small></td>
+                    <td>{{ result.rule_value|default:"-" }}</td>
+                    <td>{{ result.observed_value|default:"-" }}</td>
+                    <td><span class="level level-{{ result.level }}">{{ result.get_level_display }}</span></td>
+                    <td>{{ result.message }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+{% else %}
+    <p class="empty">Bu öğrenci için henüz kural kontrolü yapılmadı.</p>
+{% endif %}
+
+{% if runs|length > 1 %}
+    <details>
+        <summary>Kontrol geçmişi ({{ runs|length }})</summary>
+        <div class="table-wrap">
+        <table>
+            <thead><tr><th>Tarih</th><th>Kural sürümü</th><th>Genel sonuç</th><th>Yapan</th><th></th></tr></thead>
+            <tbody>
+                {% for run in runs %}
+                    <tr>
+                        <td>{{ run.created_at|date:"d.m.Y H:i" }}</td>
+                        <td>{{ run.rule_version.version_code }}</td>
+                        <td><span class="level level-{{ run.overall_level }}">{{ run.get_overall_level_display }}</span></td>
+                        <td>{{ run.run_by.get_full_name|default:run.run_by.username }}</td>
+                        <td><a href="{% url 'rule_check_detail' run.pk %}">Ayrıntı</a></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </details>
+{% endif %}
+
+<h2 id="dersler">Ders listesi (protokol)</h2>
+
+<p>
+    {{ progress.completed_count }} / {{ progress.total_count }} ders,
+    {{ progress.completed_ects|floatformat:"-2" }} / {{ progress.total_ects|floatformat:"-2" }} AKTS tamamlandı
+    (%{{ progress.progress_percent }}). Kalan: {{ progress.remaining_count }} ders,
+    {{ progress.remaining_ects|floatformat:"-2" }} AKTS.
+</p>
+<progress value="{{ progress.progress_percent }}" max="100" aria-label="İlerleme oranı"></progress>
+
+{% if can_edit %}
+    <p class="actions">
+        <a class="button button-secondary" href="{% url 'apply_protocol' student.pk %}">Protokol uygula</a>
+        <a class="button button-secondary" href="{% url 'required_course_add' student.pk %}">Ders ekle</a>
+        {% if student.protocol %}<a class="button button-secondary" href="{% url 'exemption_apply' student.pk %}">Dipnot muafiyeti uygula</a>{% endif %}
+    </p>
+{% endif %}
+
+<div class="table-wrap">
+<table>
+    <thead><tr><th>Ders</th><th>AKTS</th><th>Denemeler</th><th>Durum</th>{% if can_edit %}<th></th>{% endif %}</tr></thead>
+    <tbody>
+        {% for row in progress.progress_rows %}
+            <tr>
+                <td>
+                    {{ row.required_course.display_name }}
+                    {% if row.required_course.protocol_item and row.required_course.protocol_item.footnotes %}<br><small>Dipnot: {{ row.required_course.protocol_item.footnotes }}</small>{% endif %}
+                </td>
+                <td>{{ row.required_course.ects|floatformat:"-2" }}</td>
+                <td>
+                    {% for attempt in row.attempts %}
+                        <div>{{ attempt.term }}: {{ attempt.get_academic_status_display }}{% if attempt.grade != None %} ({{ attempt.grade|floatformat:"-2" }}){% endif %}</div>
+                    {% empty %}
+                        <span class="muted">Henüz yok</span>
+                    {% endfor %}
+                </td>
+                <td>
+                    {% if row.completed %}<span class="level level-OK">Tamamlandı</span>
+                    {% elif not row.required_course.course %}<span class="level level-INFO">Ders seçilmedi</span>
+                    {% else %}<span class="muted">Devam ediyor</span>{% endif %}
+                </td>
+                {% if can_edit %}
+                    <td class="nowrap">
+                        {% if not row.required_course.course %}
+                            <a href="{% url 'slot_assign' student.pk row.required_course.pk %}">Ders ata</a> ·
+                        {% endif %}
+                        <a href="{% url 'required_course_remove' student.pk row.required_course.pk %}">Çıkar</a>
+                    </td>
+                {% endif %}
+            </tr>
+        {% empty %}
+            <tr><td colspan="5" class="empty">Ders listesi tanımlanmamış. "Protokol uygula" ile ekleyebilirsin.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+
+{% if removed_courses %}
+    <details>
+        <summary>Listeden çıkarılan dersler ({{ removed_courses|length }})</summary>
+        <ul>
+            {% for item in removed_courses %}
+                <li>{{ item.display_name }} &ndash; {{ item.removed_at|date:"d.m.Y" }}, {{ item.removed_by.get_full_name|default:item.removed_by.username }}: {{ item.removed_reason }}</li>
+            {% endfor %}
+        </ul>
+    </details>
+{% endif %}
+
+{% if exemptions %}
+    <h3>Uygulanan dipnot muafiyetleri</h3>
+    <ul>
+        {% for record in exemptions %}
+            <li>Dipnot {{ record.exemption.footnote_no }}: {{ record.exemption.source_course_code }} → {{ record.exemption.exempted_course }} ({{ record.reason }})</li>
+        {% endfor %}
+    </ul>
+{% endif %}
+
+<h2 id="kayitlar">Ders kayıtları (her deneme ayrı)</h2>
+
+{% if can_edit %}
+    <p><a class="button button-secondary" href="{% url 'coordinator_attempt_create' student.pk %}">Ders kaydı gir (geçmişe dönük)</a></p>
+{% endif %}
+
+<div class="table-wrap">
+<table>
+    <thead><tr><th>Dönem</th><th>Ders</th><th>Durum</th><th>Onay</th><th>Not</th>{% if can_edit %}<th></th>{% endif %}</tr></thead>
+    <tbody>
+        {% for attempt in attempts %}
+            <tr>
+                <td>{{ attempt.term }}{% if attempt.is_historical %}<br><small>Geçmiş kayıt</small>{% endif %}</td>
+                <td>{{ attempt.course }}</td>
+                <td>{{ attempt.get_academic_status_display }}</td>
+                <td>
+                    {{ attempt.get_approval_status_display }}
+                    {% if attempt.approval_status == "APPROVED" %}<br><small>Kilitli</small>{% endif %}
+                    {% if attempt.rejection_reason %}<br><small>Ret: {{ attempt.rejection_reason }}</small>{% endif %}
+                    {% if attempt.cancellation_reason %}<br><small>İptal: {{ attempt.cancellation_reason }}</small>{% endif %}
+                </td>
+                <td>
+                    {% for submission in attempt.grade_submissions.all %}
+                        <div>
+                            {{ submission.grade|floatformat:"-2" }} &ndash; {{ submission.get_approval_status_display }}
+                            {% if can_edit and submission.approval_status == "APPROVED" %}
+                                · <a href="{% url 'grade_correct' submission.pk %}">Düzelt</a>
+                            {% endif %}
+                        </div>
+                    {% empty %}
+                        {% if attempt.grade != None %}{{ attempt.grade|floatformat:"-2" }}{% else %}-{% endif %}
+                    {% endfor %}
+                </td>
+                {% if can_edit %}
+                    <td>
+                        {% if attempt.approval_status == "APPROVED" or attempt.approval_status == "PENDING" %}
+                            <a href="{% url 'attempt_cancel' attempt.pk %}">İptal et</a>
+                        {% endif %}
+                    </td>
+                {% endif %}
+            </tr>
+        {% empty %}
+            <tr><td colspan="6" class="empty">Henüz ders kaydı yok.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+
+<h2 id="gano">Dönem sonu GANO geçmişi</h2>
+
+<div class="table-wrap">
+<table>
+    <thead><tr><th>Dönem</th><th>Ana dal GANO</th><th>ÇAP/YDP GANO</th><th>Kaynak</th><th>Giren</th><th>Düzeltme gerekçesi</th></tr></thead>
+    <tbody>
+        {% for record in gpa_records %}
+            <tr>
+                <td>{{ record.term }}</td>
+                <td>{{ record.main_gpa }}</td>
+                <td>{{ record.program_gpa|default:"-" }}</td>
+                <td>{{ record.source }}</td>
+                <td>{{ record.entered_by.get_full_name|default:record.entered_by.username }}<br><small>{{ record.created_at|date:"d.m.Y H:i" }}</small></td>
+                <td>{{ record.correction_reason|default:"-" }}</td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="6" class="empty">Henüz dönem sonu GANO kaydı yok.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+
+<h2 id="arsiv">Belge arşivi</h2>
+
+<p>Belgeler silinmez; yenilenen veya reddedilen belgenin eski sürümü burada kalır.</p>
+
+{% if can_edit %}
+    <p><a class="button button-secondary" href="{% url 'coordinator_document_upload' student.pk %}">Öğrencinin kartına belge yükle</a></p>
+{% endif %}
+
+<div class="table-wrap">
+<table>
+    <thead><tr><th>Belge</th><th>Dönem</th><th>Sürüm</th><th>Yükleyen</th><th>Tarih</th><th>Durum</th><th></th></tr></thead>
+    <tbody>
+        {% for document in documents %}
+            <tr>
+                <td>{{ document.get_document_type_display }}<br><small>{{ document.title }}</small></td>
+                <td>{{ document.academic_term|default:"-" }}</td>
+                <td>{{ document.version }}</td>
+                <td>{{ document.uploaded_by.get_full_name|default:document.uploaded_by.username }}</td>
+                <td>{{ document.created_at|date:"d.m.Y H:i" }}</td>
+                <td>{{ document.get_status_display }}{% if document.rejection_reason %}<br><small>{{ document.rejection_reason }}</small>{% endif %}</td>
+                <td><a href="{% url 'document_download' document.pk %}">İndir</a></td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="7" class="empty">Henüz belge yüklenmemiş.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+
+<h2 id="belgeler">Belge istekleri</h2>
+
+{% if can_edit %}
+    <p><a class="button button-secondary" href="{% url 'document_request_create' student.pk %}">Öğrenciden belge iste</a></p>
+{% endif %}
+
+<div class="table-wrap">
+<table>
+    <thead><tr><th>Tarih</th><th>Belge</th><th>Açıklama</th><th>Son tarih</th><th>Durum</th></tr></thead>
+    <tbody>
+        {% for req in document_requests %}
+            <tr>
+                <td>{{ req.created_at|date:"d.m.Y" }}</td>
+                <td>{{ req.get_document_type_display }}{% if req.academic_term %}<br><small>{{ req.academic_term }}</small>{% endif %}</td>
+                <td>{{ req.note }}</td>
+                <td>{{ req.due_date|date:"d.m.Y"|default:"-" }}</td>
+                <td>{{ req.display_status }}</td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="5" class="empty">Belge isteği yok.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+
+<h2 id="notlar">Koordinatör notları</h2>
+
+<p><small>Bu notları öğrenci görmez. Notlar silinmez; düzeltme için yeni not eklenir.</small></p>
+
+{% if can_edit %}
+    <p><a class="button button-secondary" href="{% url 'coordinator_note_add' student.pk %}">Not ekle</a></p>
+{% endif %}
+
+{% for note in coordinator_notes %}
+    <div class="card">
+        <p class="message-body">{{ note.text|linebreaksbr }}</p>
+        <p><small>{{ note.created_by.get_full_name|default:note.created_by.username }} &middot; {{ note.created_at|date:"d.m.Y H:i" }}</small></p>
+    </div>
+{% empty %}
+    <p class="empty">Henüz not yok.</p>
+{% endfor %}
+
+<h2 id="kararlar">Kararlar</h2>
+
+<div class="table-wrap">
+<table>
+    <thead><tr><th>Tarih</th><th>Karar</th><th>Karar no</th><th>Gerekçe</th><th>Giren</th><th></th></tr></thead>
+    <tbody>
+        {% for decision in decisions %}
+            <tr>
+                <td>{{ decision.decision_date|date:"d.m.Y" }}</td>
+                <td>{{ decision.get_decision_type_display }}</td>
+                <td>{{ decision.reference|default:"-" }}</td>
+                <td>{{ decision.reason }}</td>
+                <td>{{ decision.decided_by.get_full_name|default:decision.decided_by.username }}</td>
+                <td><a href="{% url 'decision_print' decision.pk %}">Formu görüntüle</a></td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="6" class="empty">Henüz karar yok. Sistem yalnızca uyarır; kararı koordinatör verir.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endblock %}

@@ -72,6 +72,15 @@ class StudentProfile(models.Model):
 
 
 
+    protocol = models.ForeignKey(
+        "academics.Protocol",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="students",
+        verbose_name="Ders protokolü",
+    )
+
     gano = models.DecimalField(
         max_digits=3,
         decimal_places=2,
@@ -107,12 +116,11 @@ class StudentProfile(models.Model):
         verbose_name="GANO güncellenme tarihi",
     )
 
+    def __str__(self):
+        full_name = self.user.get_full_name() or self.user.username
+        return f"{self.student_no} - {full_name}"
 
-
-def __str__(self):
-        return f"{self.student_no} - {self.user.get_full_name() or self.user.username}"
-
-class Meta:
+    class Meta:
         verbose_name = "Öğrenci"
         verbose_name_plural = "Öğrenciler"
         ordering = ["student_no"]

@@ -1,0 +1,61 @@
+{% extends "students/print_base.html" %}
+
+{% block title %}Karar - {{ student.student_no }}{% endblock %}
+
+{% block back %}
+    {% if user.role == "student" %}
+        <a href="{% url 'my_profile' %}">Geri dön</a>
+    {% else %}
+        <a href="{% url 'student_overview' student.pk %}">Geri dön</a>
+    {% endif %}
+{% endblock %}
+
+{% block doc_title %}{{ decision.get_decision_type_display|upper }} KARAR FORMU{% endblock %}
+
+{% block body %}
+<table>
+    <tr><th style="width:30%">Öğrenci no</th><td>{{ student.student_no }}</td></tr>
+    <tr><th>Adı soyadı</th><td>{{ student.user.get_full_name|default:student.user.username }}</td></tr>
+    <tr><th>Program</th><td>{{ student.get_program_type_display }}{% if student.protocol %} &ndash; {{ student.protocol.program_department }}{% endif %}</td></tr>
+    <tr><th>Kabul dönemi</th><td>{{ student.acceptance_academic_year }} {{ student.get_acceptance_term_display }}</td></tr>
+    <tr><th>Karar türü</th><td><strong>{{ decision.get_decision_type_display }}</strong></td></tr>
+    <tr><th>Karar tarihi</th><td>{{ decision.decision_date|date:"d.m.Y" }}</td></tr>
+    <tr><th>Yönetim kurulu karar no</th><td>{{ decision.reference|default:"-" }}</td></tr>
+    <tr><th>Gerekçe</th><td>{{ decision.reason|linebreaksbr }}</td></tr>
+    <tr><th>Tamamlanan</th><td>{{ progress.completed_count }} / {{ progress.total_count }} ders, {{ progress.completed_ects|floatformat:"-2" }} / {{ progress.total_ects|floatformat:"-2" }} AKTS</td></tr>
+    <tr><th>Güncel ana dal GANO</th><td>{{ student.gano|default:"-" }}</td></tr>
+</table>
+
+{% if decision.check_run %}
+    <strong>Dayanak kural kontrolü</strong>
+    <p class="muted">
+        {{ decision.check_run.created_at|date:"d.m.Y H:i" }} tarihinde
+        {{ decision.check_run.rule_version.version_code }} kural sürümüyle yapılmıştır.
+    </p>
+    <table>
+        <thead><tr><th>Kural</th><th>Madde</th><th>Değer</th><th>Durum</th><th>Sonuç</th></tr></thead>
+        <tbody>
+            {% for result in results %}
+                <tr>
+                    <td>{{ result.rule_label }}</td>
+                    <td>{{ result.article }}</td>
+                    <td>{{ result.rule_value }}</td>
+                    <td>{{ result.observed_value }}</td>
+                    <td>{{ result.get_level_display }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% endif %}
+
+<p>
+    Kararı giren: {{ decision.decided_by.get_full_name|default:decision.decided_by.username }},
+    {{ decision.created_at|date:"d.m.Y H:i" }}
+</p>
+
+<div class="signs">
+    <div>Koordinatör</div>
+    <div>Bölüm Başkanı</div>
+    <div>Tarih</div>
+</div>
+{% endblock %}

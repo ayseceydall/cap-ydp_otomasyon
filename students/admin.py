@@ -30,3 +30,6 @@ class StudentProfileAdmin(admin.ModelAdmin):
     )
 
     ordering = ("student_no",)
+    # Öğrenci kayıtları silinmez; durum alanı (mezun, iptal vb.) kullanılır.
+    def has_delete_permission(self, request, obj=None):
+        return False

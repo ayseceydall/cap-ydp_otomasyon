@@ -1,20 +1,24 @@
 
 {% extends "students/base.html" %}
 
+{% block title %}Belge onayları{% endblock %}
+
 {% block content %}
-<h1>Belge Onayları</h1>
+<h1>Belge onayları</h1>
+
+<p><a href="{% url 'document_list' %}">Tüm belge arşivi</a></p>
 
 <p>Koordinatör incelemesi bekleyen belgeler aşağıda listelenir.</p>
 
 {% if documents %}
     {% for document in documents %}
-        <div style="border: 1px solid #ddd; padding: 16px; margin-bottom: 16px; border-radius: 8px;">
+        <div class="card">
 
-            <h3>{{ document.title }}</h3>
+            <h3 class="card-title">{{ document.title }}</h3>
 
             <p>
-                <strong>Öğrenci numarası:</strong>
-                {{ document.student.student_no }}
+                <strong>Öğrenci:</strong>
+                <a href="{% url 'student_overview' document.student.pk %}">{{ document.student.student_no }}</a>
             </p>
 
             <p>
@@ -55,7 +59,7 @@
                     id="reason-{{ document.pk }}"
                     name="rejection_reason"
                     rows="3"
-                    style="width: 100%; max-width: 500px;"
+                   
                 ></textarea>
 
                 <p>
@@ -68,7 +72,7 @@
         </div>
     {% endfor %}
 {% else %}
-    <p>İncelenmeyi bekleyen belge bulunmuyor.</p>
+    <p class="empty">İncelenmeyi bekleyen belge yok.</p>
 {% endif %}
 
 {% endblock %}

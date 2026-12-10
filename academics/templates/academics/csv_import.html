@@ -1,0 +1,54 @@
+{% extends "students/base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+{% if back_url %}<p><a href="{{ back_url }}">&larr; Geri dön</a></p>{% endif %}
+
+<h1>{{ title }}</h1>
+
+{% if description %}<p>{{ description }}</p>{% endif %}
+
+{% if created_students %}
+    <div class="notice notice-success">
+        <strong>{{ created_students|length }} öğrenci eklendi.</strong>
+        Geçici parolalar yalnızca bu ekranda bir kez gösterilir. Öğrencilere
+        güvenli bir yolla ilet; ilk girişte değiştirmelerini iste.
+    </div>
+    <div class="table-wrap">
+    <table>
+        <thead><tr><th>Öğrenci no</th><th>Ad soyad</th><th>Kullanıcı adı</th><th>Geçici parola</th></tr></thead>
+        <tbody>
+            {% for profile, password in created_students %}
+                <tr>
+                    <td>{{ profile.student_no }}</td>
+                    <td>{{ profile.user.get_full_name }}</td>
+                    <td>{{ profile.user.username }}</td>
+                    <td><code>{{ password }}</code></td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+{% else %}
+    {% if errors %}
+        <div class="notice notice-error">
+            <strong>Dosyada hata bulundu; hiçbir kayıt eklenmedi.</strong>
+            <ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul>
+        </div>
+    {% endif %}
+
+    <form method="post" enctype="multipart/form-data" class="form-card">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <p class="actions"><button type="submit">Aktar</button></p>
+    </form>
+
+    <h2>Örnek dosya biçimi</h2>
+    <p>
+        İlk satır sütun adları olmalıdır. Excel'den "CSV UTF-8" veya
+        noktalı virgüllü CSV olarak kaydedebilirsin.
+    </p>
+    <pre class="example">{{ example }}</pre>
+{% endif %}
+{% endblock %}

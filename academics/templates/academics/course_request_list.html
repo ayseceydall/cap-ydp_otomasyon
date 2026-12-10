@@ -1,0 +1,46 @@
+{% extends "students/base.html" %}
+
+{% block title %}Ders kataloğu talepleri{% endblock %}
+
+{% block content %}
+<h1>Ders kataloğu talepleri</h1>
+
+{% if is_student %}
+    <p>Almak istediğin ders katalogda yoksa buradan koordinatöre talep gönderebilirsin. Serbest metinle ders kaydı oluşturulamaz; ders önce kataloğa eklenmelidir.</p>
+    <p><a class="button" href="{% url 'course_request_create' %}">Yeni talep gönder</a></p>
+{% else %}
+    <p>Öğrencilerin katalogda bulamadığı dersler için gönderdiği talepler. Onaylanan ders kataloğa eklenir; ders bilgilerini daha sonra <a href="{% url 'course_catalog' %}">ders kataloğundan</a> düzenleyebilirsin.</p>
+{% endif %}
+
+{% for item in course_requests %}
+    <section class="card">
+        <h2 class="card-title">{{ item.course_code }} &ndash; {{ item.course_name }}</h2>
+        {% if not is_student %}
+            <p><strong>Öğrenci:</strong>
+                <a href="{% url 'student_overview' item.student.pk %}">{{ item.student.student_no }} &ndash; {{ item.student.user.get_full_name|default:item.student.user.username }}</a></p>
+        {% endif %}
+        <p><strong>Kredi / AKTS:</strong> {{ item.credit|floatformat:"-2" }} / {{ item.ects|floatformat:"-2" }}</p>
+        <p><strong>Açıklama:</strong> {{ item.explanation }}</p>
+        <p><strong>Talep tarihi:</strong> {{ item.created_at|date:"d.m.Y H:i" }}</p>
+        <p><strong>Durum:</strong>
+            <span class="badge {% if item.status == 'APPROVED' %}level-OK{% elif item.status == 'REJECTED' %}level-CRITICAL{% else %}level-WARNING{% endif %}">{{ item.get_status_display }}</span>
+            {% if item.decided_at %}<small>({{ item.decided_at|date:"d.m.Y" }})</small>{% endif %}
+        </p>
+        {% if item.decision_reason %}<p><strong>Koordinatör açıklaması:</strong> {{ item.decision_reason }}</p>{% endif %}
+
+        {% if can_decide and item.status == 'PENDING' %}
+            <form method="post" action="{% url 'course_request_decide' item.pk %}">
+                {% csrf_token %}
+                <label for="reason-{{ item.pk }}">Açıklama (reddederken zorunlu)</label>
+                <textarea id="reason-{{ item.pk }}" name="reason" rows="2"></textarea>
+                <p class="actions">
+                    <button type="submit" name="action" value="approve">Kataloğa ekle ve onayla</button>
+                    <button type="submit" name="action" value="reject" class="button-secondary">Gerekçeyle reddet</button>
+                </p>
+            </form>
+        {% endif %}
+    </section>
+{% empty %}
+    <p class="empty">Henüz ders kataloğu talebi yok.</p>
+{% endfor %}
+{% endblock %}

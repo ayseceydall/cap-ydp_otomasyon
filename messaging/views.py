@@ -1,12 +1,12 @@
+from accounts.permissions import CHAIR, COORDINATOR, STUDENT, role_required
 
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
-from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.http import FileResponse, Http404
 from django.db.models import Q
 
+from accounts.notifications import notify
 from auditlog.services import log_action
 import os
 
@@ -18,13 +18,8 @@ logger = logging.getLogger(__name__)
 
 
 
-@login_required(login_url="/giris/")
+@role_required(STUDENT, COORDINATOR)
 def message_compose(request):
-    if getattr(request.user, "role", None) not in {
-        "student",
-        "coordinator",
-    }:
-        raise PermissionDenied
 
     try:
         if request.method == "POST":
@@ -71,6 +66,13 @@ def message_compose(request):
                         request=request,
                     )
 
+                notify(
+                    message.recipient,
+                    "Yeni mesaj",
+                    f"{request.user.get_full_name() or request.user.username} "
+                    "size sistem üzerinden yeni bir mesaj gönderdi.",
+                )
+
                 messages.success(
                     request,
                     "Mesajın gönderildi.",
@@ -98,7 +100,7 @@ def message_compose(request):
 
 
 
-@login_required(login_url="/giris/")
+@role_required(STUDENT, COORDINATOR, CHAIR)
 def message_inbox(request):
     if request.user.role == "chair":
         # Bölüm başkanı mesaj arşivini yalnızca görüntüler.
@@ -125,11 +127,8 @@ def message_inbox(request):
 
 
 
-@login_required(login_url="/giris/")
+@role_required(STUDENT, COORDINATOR)
 def message_sent(request):
-    # Bölüm başkanı gönderilen mesajlar sayfasına erişemez.
-    if request.user.role == "chair":
-        raise PermissionDenied
 
     sent_messages = (
         Message.objects.filter(sender=request.user)
@@ -145,7 +144,7 @@ def message_sent(request):
 
 
 
-@login_required(login_url="/giris/")
+@role_required(STUDENT, COORDINATOR, CHAIR)
 def message_detail(request, pk):
     try:
         if request.user.role == "chair":
@@ -189,7 +188,7 @@ def message_detail(request, pk):
 
 
 
-@login_required(login_url="/giris/")
+@role_required(STUDENT, COORDINATOR, CHAIR)
 def message_attachment_download(request, pk):
     # Bölüm başkanı yalnızca görüntüleme yapabilir.
     # Mesajın tarafları kendi mesajlarının eklerini indirebilir.

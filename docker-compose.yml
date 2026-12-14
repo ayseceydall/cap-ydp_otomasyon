@@ -1,0 +1,41 @@
+# Kullanım (README'deki "Docker ile çalıştırma" bölümüne bakın):
+#   docker compose up --build
+# Ardından tarayıcıda http://localhost:8000/giris/ adresini açın.
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: capydp
+      POSTGRES_USER: capydp
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-yerel-gelistirme-parolasi}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U capydp -d capydp"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  web:
+    build: .
+    image: cap-ydp:latest
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?DJANGO_SECRET_KEY tanimlanmali}
+      DEBUG: "False"
+      HTTPS_ENABLED: "False"
+      ALLOWED_HOSTS: localhost,127.0.0.1
+      DATABASE_URL: postgres://capydp:${POSTGRES_PASSWORD:-yerel-gelistirme-parolasi}@db:5432/capydp
+      SUNUM_VERISI: ${SUNUM_VERISI:-1}
+      SUNUM_PAROLASI: ${SUNUM_PAROLASI:-}
+    volumes:
+      - media:/app/data/media
+
+volumes:
+  pgdata:
+  media:

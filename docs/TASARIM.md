@@ -20,6 +20,7 @@
 | Dosya depolama | Supabase Storage (S3 uyumlu, `django-storages`) |
 | Statik dosyalar | WhiteNoise |
 | Yayın | Render (gunicorn) |
+| Kapsayıcı | Docker imajı (`Dockerfile`, python:3.12-slim, root olmayan kullanıcı) ve `docker-compose.yml` (uygulama + PostgreSQL 16) |
 
 Django uygulamaları:
 
@@ -146,6 +147,17 @@ yoksa kontrol "Uyarı" verir.
 | Dosyalar (`documents/tests.py`) | Boyut, uzantı, sahte imza, betik içeren görsel, JavaScript içeren PDF reddi; sürümleme; belge isteğinin kapanması; mesaj eklerinin tahmin edilemez adla saklanması |
 | Notlar ve talepler | Koordinatör notunu öğrenci göremez, başkan göremez ekleyemez, not silinemez; katalogda olan ders için talep reddedilir, gerekçesiz ret kabul edilmez, onay dersi kataloğa ekler |
 | İşlem kaydı (`auditlog/tests.py`) | Kayıtlar değiştirilemez/silinemez; bölüm başkanı eski→yeni değerleri Türkçe görür; öğrenci göremez |
+
+### Temiz ortamda kurulum testi (Docker)
+
+Docker imajı sıfırdan oluşturuldu ve `docker compose` ile boş bir
+PostgreSQL 16 veritabanına bağlanarak çalıştırıldı: tüm migration'lar
+uygulandı, sentetik örnek veri yüklendi, kapsayıcı içinde 55 testin tamamı
+geçti, üç rolle giriş yapılıp ana sayfalar açıldı. `manage.py check --deploy`
+yalnızca bilinçli olarak kapalı bırakılan HSTS alt alan adı/preload
+uyarılarını verdi (alan adı onrender.com'a ait olduğu için). Kapsayıcı
+yeniden başlatıldığında veri korundu. Tek kapsayıcılı SQLite kullanımı da
+denendi.
 
 ## 6. Güvenlik önlemleri
 

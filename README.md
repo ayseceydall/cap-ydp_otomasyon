@@ -14,6 +14,7 @@ Ayrıntılı tasarım açıklaması (mimari, veri modeli, kural motoru, güvenli
 ## Canlı uygulama ve kaynak kod
 
 - Canlı uygulama: https://cap-ydp-otomasyon-6eoy.onrender.com/
+  (Ücretsiz sunucu bir süre kullanılmadığında uyur; ilk açılış 30-60 saniye sürebilir.)
 - Kaynak kod: https://github.com/ayseceydall/cap-ydp_otomasyon
 
 ## Roller

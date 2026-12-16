@@ -96,7 +96,7 @@ Ayrıntılı tasarım açıklaması (mimari, veri modeli, kural motoru, güvenli
 - Yazdırılabilir karar çıktısı ve protokol ders formu (FORM01 tarzı)
   tarayıcıdan PDF olarak kaydedilebilir.
 
-## Docker ile çalıştırma (önerilen)
+## Docker ile çalıştırma
 
 Docker imajı uygulamayı, PostgreSQL veritabanıyla birlikte temiz bir
 ortamda tek komutla kurar ve çalıştırır. Kapsayıcı her açılışta veritabanını
@@ -105,8 +105,7 @@ günceller (`migrate`) ve isterseniz sunum için sentetik örnek veriyi yükler.
 Gerekenler: [Docker Desktop](https://www.docker.com/products/docker-desktop/)
 (Windows/macOS) veya Docker Engine + Compose (Linux).
 
-1. Proje klasöründe `.env` adında bir dosya olsun ve içinde gizli anahtar
-   bulunsun (dosya zaten varsa bu satır yeterli):
+1. Proje klasöründe `.env` adında bir dosya oluşturun ve içine şu satırları yazın:
 
    ```
    DJANGO_SECRET_KEY=buraya-uzun-rastgele-bir-metin
@@ -200,8 +199,7 @@ python manage.py sunum_verisi
 | `demo_riskli` | Öğrenci (ÇAP) | Kural kontrolü: Kritik (GANO iki kez sınır altı) |
 
 Tüm hesapların parolası `SUNUM_PAROLASI` değeridir. Değer verilmezse komut
-rastgele güçlü bir parola üretip ekrana yazar. Parolalar depoya yazılmaz;
-hocaya ayrıca iletilir.
+rastgele güçlü bir parola üretip ekrana yazar. Parolalar depoya yazılmaz.
 
 ### Canlı ortam (Render)
 

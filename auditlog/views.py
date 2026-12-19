@@ -113,6 +113,17 @@ VALUE_LABELS = {
 }
 
 
+def _rule_labels():
+    """Kural anahtarlarının Türkçe adları (ör. main_gpa_threshold)."""
+    from academics.rules import definitions_for
+
+    labels = {}
+    for program_type in ("CAP", "YDP"):
+        for definition in definitions_for(program_type):
+            labels.setdefault(definition.key, definition.label)
+    return labels
+
+
 def _display_value(value):
     """Kayıttaki ham değeri kullanıcıya okunur biçimde gösterir."""
     if value is None or value == "":
@@ -123,6 +134,11 @@ def _display_value(value):
         return "Hayır"
     if isinstance(value, (list, tuple)):
         return ", ".join(_display_value(v) for v in value) or "-"
+    if isinstance(value, dict) and "value" in value:
+        # Kural sürümü değeri: {"value": ..., "article": ...}
+        shown = _display_value(value.get("value"))
+        article = value.get("article")
+        return f"{shown} ({article})" if article else shown
     if isinstance(value, dict):
         return ", ".join(
             f"{FIELD_LABELS.get(k, k)}: {_display_value(v)}"
@@ -151,10 +167,23 @@ def _changes(entry):
     old = entry.old_values or {}
     new = entry.new_values or {}
     rows = []
+    rule_labels = _rule_labels()
 
     for key in list(dict.fromkeys([*old.keys(), *new.keys()])):
+        if key == "base_version" and key not in new:
+            # Yeni sürümün hangi sürümden türetildiği bir değişiklik
+            # değil, bilgi olarak gösterilir.
+            rows.append({
+                "field": FIELD_LABELS[key],
+                "has_old": False,
+                "old": "-",
+                "new": _display_value(old.get(key)),
+            })
+            continue
         rows.append({
-            "field": FIELD_LABELS.get(key, key.replace("_", " ")),
+            "field": FIELD_LABELS.get(
+                key, rule_labels.get(key, key.replace("_", " "))
+            ),
             "has_old": key in old,
             "old": _display_value(old.get(key)),
             "new": _display_value(new.get(key)) if key in new else "-",

@@ -16,7 +16,7 @@
 | Katman | Seçim |
 |---|---|
 | Uygulama | Python 3.12, Django 5.2 (sunucu tarafında oluşturulan sayfalar) |
-| Veritabanı | Canlıda PostgreSQL (`DATABASE_URL`), geliştirmede SQLite |
+| Veritabanı | Canlıda PostgreSQL (Neon, `DATABASE_URL`), Docker'da PostgreSQL 16, geliştirmede SQLite |
 | Dosya depolama | Supabase Storage (S3 uyumlu, `django-storages`) |
 | Statik dosyalar | WhiteNoise |
 | Yayın | Render (gunicorn) |
@@ -133,7 +133,7 @@ yoksa kontrol "Uyarı" verir.
 
 ## 5. Testler
 
-`python manage.py test` ile 55 otomatik test çalışır (hepsi geçiyor).
+`python manage.py test` ile 56 otomatik test çalışır. **Sonuç: 56 testin 56'sı geçiyor** (hem bilgisayarda hem Docker kapsayıcısında).
 
 | Alan | Neyi doğrular |
 |---|---|
@@ -146,13 +146,13 @@ yoksa kontrol "Uyarı" verir.
 | Oturum | 5 hatalı denemede kullanıcı kilidi, CSRF zorunluluğu, zayıf/yaygın parola reddi, rol bazlı yönlendirme |
 | Dosyalar (`documents/tests.py`) | Boyut, uzantı, sahte imza, betik içeren görsel, JavaScript içeren PDF reddi; sürümleme; belge isteğinin kapanması; mesaj eklerinin tahmin edilemez adla saklanması |
 | Notlar ve talepler | Koordinatör notunu öğrenci göremez, başkan göremez ekleyemez, not silinemez; katalogda olan ders için talep reddedilir, gerekçesiz ret kabul edilmez, onay dersi kataloğa ekler |
-| İşlem kaydı (`auditlog/tests.py`) | Kayıtlar değiştirilemez/silinemez; bölüm başkanı eski→yeni değerleri Türkçe görür; öğrenci göremez |
+| İşlem kaydı (`auditlog/tests.py`) | Kayıtlar değiştirilemez/silinemez; bölüm başkanı eski→yeni değerleri Türkçe görür; kural sürümü değişikliği Türkçe kural adı ve yönerge maddesiyle gösterilir; öğrenci göremez |
 
 ### Temiz ortamda kurulum testi (Docker)
 
 Docker imajı sıfırdan oluşturuldu ve `docker compose` ile boş bir
 PostgreSQL 16 veritabanına bağlanarak çalıştırıldı: tüm migration'lar
-uygulandı, sentetik örnek veri yüklendi, kapsayıcı içinde 55 testin tamamı
+uygulandı, sentetik örnek veri yüklendi, kapsayıcı içinde 56 testin tamamı
 geçti, üç rolle giriş yapılıp ana sayfalar açıldı. `manage.py check --deploy`
 yalnızca bilinçli olarak kapalı bırakılan HSTS alt alan adı/preload
 uyarılarını verdi (alan adı onrender.com'a ait olduğu için). Kapsayıcı
@@ -196,3 +196,24 @@ Bu denemelerin çoğu otomatik testlere dönüştürülmüştür (bkz. 5. bölü
 - Tüm metinler Türkçe; durumlar kod yerine Türkçe etiketle gösterilir.
 - Boş listelerde açıklayıcı mesaj; telefonda geniş tablolar yana kayar.
 - Yazdırma çıktıları (`print_base.html`) menüsüz, A4'e uygun.
+
+## 8. Gereksinimlerin karşılanması
+
+| Gereksinim | Nasıl karşılandı | Nerede (ekran / modül) | Doğrulama |
+|---|---|---|---|
+| Kabul sonrası ÇAP/YDP öğrenci takibi | Öğrenci kartı: protokol ders listesi, denemeler, GANO geçmişi, uyarılar, belgeler, notlar, kararlar | Öğrenciler → Ayrıntı (`academics/views.py`) | İş akışı testleri |
+| Yönerge kuralları koda gömülmemeli, sürümlenmeli | Sayısal kurallar kural sürümlerinde, her değerin yanında yönerge maddesi; yeni sürüm eski sürümü ve geçmiş kontrolleri değiştirmez | Kural ayarları (`academics/rules.py`, `AcademicRuleVersion`) | Sürümleme testleri |
+| Kurallara göre uyarı üretimi | Kural kontrolü Uygun / Bilgi / Uyarı / Kritik sonucu ve dayanak maddesi üretir, uyarı öğrenciye bildirilir; karar koordinatördedir | Öğrenci kartı → Uyarılar, Öğrenci paneli | Kural motoru testleri |
+| Rol bazlı yetki (koordinatör, bölüm başkanı, öğrenci) | Her görünümde sunucu tarafında `role_required`; öğrenci yalnızca kendi verisini görür; başkan yalnızca okur | `accounts/permissions.py` | Tüm adreslerin her rolle taranması |
+| Bölüm başkanının denetimi | Değiştirilemez işlem kayıtları: kim, ne zaman, ne yaptı, eski ve yeni değer, gerekçe | İşlem kayıtları (`auditlog`) | İşlem kaydı testleri |
+| Veri silinmemeli | Silme yok; iptal ve düzeltme gerekçeli ve izli; yönetim panelinde silme kapalı | `academics/services.py` | Düzeltme/iptal testleri |
+| Ders ve not onay süreci | Öğrenci kayıt ve not bildirimi gönderir, koordinatör onaylar veya gerekçeyle reddeder; onaylanan kayıt kilitlenir | Ders onayları, Not onayları | İş akışı testleri |
+| Katalogda olmayan ders | Öğrenci talep açar, koordinatör onaylarsa ders kataloğa eklenir | Ders kataloğu → Öğrenci ders talepleri | Talep testleri |
+| Toplu veri girişi | Öğrenci, ders geçmişi ve protokol CSV ile aktarılır; hatalı dosyada hiçbir satır kaydedilmez | CSV ile öğrenci/geçmiş aktar, Protokoller | CSV testleri |
+| Belge yönetimi | Belge isteği, yükleme, onay/ret, sürümleme, belge arşivi; dosya güvenlik denetimi | Belge onayları, Belgelerim | Dosya testleri |
+| İletişim | Kalıcı mesajlaşma, ekler, okunmamış sayısı | Mesajlar | Mesaj eki testleri |
+| Kararlar ve resmî çıktılar | Mezuniyet, sertifika, kayıt silme kararları; yazdırılabilir karar ve protokol formu | Öğrenci kartı → Karar gir | Karar testleri |
+| Hesap ve parola güvenliği | Giriş kilidi, güçlü parola kuralları, ilk girişte parola değiştirme, geçici parola | Giriş, Parolam | Oturum ve hesap testleri |
+| Türkçe ve kurumsal arayüz | Tüm metinler Türkçe, Selçuk lacivert-sarı teması, telefona uyumlu tablolar | Tüm ekranlar | Elle kontrol |
+| Kurulum ve taşınabilirlik | Docker imajı ve `docker-compose.yml` (uygulama + PostgreSQL 16); temiz ortamda kurulum testi | `Dockerfile`, README | Kapsayıcı içinde 56/56 test |
+| Canlı yayın | Render (gunicorn, WhiteNoise), Neon PostgreSQL, Supabase dosya depolama | https://cap-ydp-otomasyon-6eoy.onrender.com/ | Canlı sitede üç rolle giriş |

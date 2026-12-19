@@ -26,13 +26,13 @@ services:
     ports:
       - "8000:8000"
     environment:
-      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?DJANGO_SECRET_KEY tanimlanmali}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-yerel-deneme-anahtari-canlida-kullanmayin}
       DEBUG: "False"
       HTTPS_ENABLED: "False"
       ALLOWED_HOSTS: localhost,127.0.0.1
       DATABASE_URL: postgres://capydp:${POSTGRES_PASSWORD:-yerel-gelistirme-parolasi}@db:5432/capydp
       SUNUM_VERISI: ${SUNUM_VERISI:-1}
-      SUNUM_PAROLASI: ${SUNUM_PAROLASI:-}
+      SUNUM_PAROLASI: ${SUNUM_PAROLASI:-Yerel-Deneme-2026!}
     volumes:
       - media:/app/data/media
 

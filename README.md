@@ -100,61 +100,84 @@ Ayrıntılı tasarım açıklaması (mimari, veri modeli, kural motoru, güvenli
 
 Docker imajı uygulamayı, PostgreSQL veritabanıyla birlikte temiz bir
 ortamda tek komutla kurar ve çalıştırır. Kapsayıcı her açılışta veritabanını
-günceller (`migrate`) ve isterseniz sunum için sentetik örnek veriyi yükler.
+günceller (`migrate`) ve sentetik örnek veriyle test hesaplarını oluşturur.
 
-Gerekenler: [Docker Desktop](https://www.docker.com/products/docker-desktop/)
-(Windows/macOS) veya Docker Engine + Compose (Linux).
+### Docker bilgileri
 
-1. Proje klasöründe `.env` adında bir dosya oluşturun ve içine şu satırları yazın:
+| Bilgi | Değer |
+|---|---|
+| Gerekenler | [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Windows/macOS) veya Docker Engine + Compose v2 (Linux) |
+| Test edilen ortamlar | Windows 11 + Docker Desktop (WSL 2) ve Linux + Docker Engine 29.x, Docker Compose 5.x |
+| Uygulama imajı | `cap-ydp:latest`, taban `python:3.12-slim`, Django 5.2, gunicorn |
+| Veritabanı imajı | `postgres:16-alpine` |
+| Portlar | Uygulama: bilgisayarda `8000` → kapsayıcıda `8000` (http://localhost:8000). PostgreSQL dışarı açılmaz, yalnızca kapsayıcılar arası `5432`. |
+| Kalıcı veri | `pgdata` (veritabanı) ve `media` (yüklenen belgeler) birimleri |
+| Kullanıcı | Uygulama root olmayan `uygulama` kullanıcısıyla çalışır |
 
-   ```
-   DJANGO_SECRET_KEY=buraya-uzun-rastgele-bir-metin
-   SUNUM_PAROLASI=Buraya-guclu-bir-parola-2026
-   ```
+### Kurulum ve çalıştırma
 
+1. Proje klasöründe bir terminal (Windows'ta PowerShell) açın.
 2. İmajı oluşturup uygulamayı başlatın:
 
    ```bash
    docker compose up --build
    ```
 
-3. Tarayıcıda http://localhost:8000/giris/ adresini açın. Örnek hesaplar
-   (aşağıdaki tablo) `SUNUM_PAROLASI` ile giriş yapar.
+   İlk kurulum birkaç dakika sürebilir. Günlükte `Listening at: http://0.0.0.0:8000`
+   satırı görününce uygulama hazırdır.
+3. Tarayıcıda http://localhost:8000/giris/ adresini açın ve aşağıdaki test
+   hesaplarından biriyle giriş yapın.
 
-Diğer komutlar:
+Ek ayar gerekmez. Yerel denemede gizli anahtar ve test hesabı parolası
+`docker-compose.yml` içindeki yerel varsayılan değerlerden gelir. Kendi
+değerlerinizi kullanmak isterseniz proje klasöründe `.env` dosyasına
+`DJANGO_SECRET_KEY=...` ve `SUNUM_PAROLASI=...` satırlarını yazın. Bu
+varsayılanlar yalnızca bilgisayarda deneme içindir; canlı ortamda kullanılmaz.
+
+### Yerel kurulumdaki test hesapları
+
+Tüm hesapların parolası: `Yerel-Deneme-2026!`
+
+| Kullanıcı adı | Rol | Örnek durum |
+|---|---|---|
+| `demo_koordinator` | Koordinatör | Tüm yönetim ekranları, onaylar, kural sürümleri |
+| `demo_baskan` | Bölüm başkanı | İzleme paneli, işlem kayıtları (yalnızca okuma) |
+| `demo_ogrenci` | Öğrenci (ÇAP) | Kural kontrolü: Uygun, bir dipnot muafiyeti |
+| `demo_yandal` | Öğrenci (YDP) | Kural kontrolü: Uyarı (ders almadığı dönem) |
+| `demo_riskli` | Öğrenci (ÇAP) | Kural kontrolü: Kritik (GANO iki kez sınır altı) |
+
+Bu hesaplar ve veriler sentetiktir; gerçek öğrenci bilgisi içermez.
+
+### Diğer komutlar
 
 | İşlem | Komut |
 |---|---|
 | Arka planda başlatmak | `docker compose up -d --build` |
 | Otomatik testleri kapsayıcıda çalıştırmak | `docker compose exec web python manage.py test` |
 | Kayıtları (log) izlemek | `docker compose logs -f web` |
-| Durdurmak | `docker compose down` |
-| Durdurup tüm verileri silmek (temiz kurulum) | `docker compose down -v` |
+| Durdurmak / yeniden başlatmak | `docker compose stop` / `docker compose start` |
+| Kapsayıcıları kaldırmak (veri kalır) | `docker compose down` |
+| Tüm verileri silip temiz kurulum yapmak | `docker compose down -v` ardından `docker compose up --build` |
 | Örnek veri yüklemeden başlatmak | `.env` dosyasına `SUNUM_VERISI=0` ekleyin |
-
-Veritabanı (`pgdata`) ve yüklenen belgeler (`media`) Docker birimlerinde
-saklanır; kapsayıcı yeniden başlatılsa da kaybolmaz.
 
 **Tek kapsayıcı (SQLite) ile hızlı deneme:**
 
 ```bash
 docker build -t cap-ydp .
-docker run --rm -p 8000:8000 -e DJANGO_SECRET_KEY=uzun-rastgele-metin -e HTTPS_ENABLED=False -e SUNUM_VERISI=1 -e SUNUM_PAROLASI=Buraya-guclu-bir-parola-2026 -v capydp_data:/app/data cap-ydp
+docker run --rm -p 8000:8000 -e DJANGO_SECRET_KEY=yerel-deneme-anahtari -e HTTPS_ENABLED=False -e SUNUM_VERISI=1 -e SUNUM_PAROLASI=Yerel-Deneme-2026! -v capydp_data:/app/data cap-ydp
 ```
 
-İmajın özellikleri: `python:3.12-slim` tabanı, uygulama root olmayan
-`uygulama` kullanıcısıyla çalışır, statik dosyalar imaj oluşturulurken
-hazırlanır, sunucu olarak gunicorn kullanılır. `.env`, veritabanı ve
-yüklenen dosyalar imaja kopyalanmaz (`.dockerignore`). `HTTPS_ENABLED=False`
-yalnızca bilgisayarda http üzerinden denemek içindir; canlı ortamda HTTPS
-zorunluluğu ve güvenli çerezler açıktır.
+`.env`, veritabanı ve yüklenen dosyalar imaja kopyalanmaz (`.dockerignore`).
+`HTTPS_ENABLED=False` yalnızca bilgisayarda http üzerinden denemek içindir;
+canlı ortamda HTTPS zorunluluğu ve güvenli çerezler açıktır.
 
-**Temiz ortam testi (14.12.2026):** İmaj sıfırdan oluşturuldu,
-PostgreSQL 16 ile boş veritabanına tüm migration'lar uygulandı, örnek veri
-yüklendi, kapsayıcı içinde 55 otomatik testin tamamı geçti; üç rolle
-giriş yapılıp ana sayfalar açıldı (yetkisiz sayfada 403 "Erişim yok").
-Kapsayıcı yeniden başlatıldığında veriler korundu ve örnek veri
-çoğaltılmadı.
+### Temiz ortam testi
+
+İmaj, daha önce hiçbir kapsayıcı veya veri bulunmayan ortamda sıfırdan
+oluşturuldu: PostgreSQL 16 ile boş veritabanına tüm migration'lar uygulandı,
+örnek veri yüklendi, kapsayıcı içinde 56 otomatik testin tamamı geçti, üç
+rolle giriş yapılıp ana sayfalar açıldı (yetkisiz sayfada 403 "Erişim yok").
+Kapsayıcı yeniden başlatıldığında veriler korundu ve örnek veri çoğaltılmadı.
 
 ## Bilgisayarda kurulum (Docker olmadan, Windows)
 
@@ -214,7 +237,7 @@ Supabase depolama için `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`,
 python manage.py test
 ```
 
-55 otomatik test; kural motoru, sürümleme, yetkiler (her rol için tüm
+56 otomatik test; kural motoru, sürümleme, yetkiler (her rol için tüm
 adreslerin taranması), oturum kilitleme, CSRF, parola kuralları, dosya
 yükleme güvenliği, CSV aktarımı, düzeltme/iptal ve işlem kayıtlarını kapsar.
 Ayrıntı: [docs/TASARIM.md](docs/TASARIM.md).
